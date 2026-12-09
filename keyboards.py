@@ -64,3 +64,18 @@ def admin_panel_kb() -> InlineKeyboardMarkup:
     builder.button(text="⬅️ Salir", callback_data="admin:exit")
     builder.adjust(1)
     return builder.as_markup()
+
+
+def cancel_proof_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="❌ Cancelar solicitud", callback_data="proof:cancel")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def admin_review_kb(pending_id: int) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="✅ Aprobar", callback_data=f"review:approve:{pending_id}")
+    builder.button(text="❌ Rechazar", callback_data=f"review:reject:{pending_id}")
+    builder.adjust(2)
+    return builder.as_markup()

@@ -8,15 +8,18 @@ Telegram para bienes y servicios digitales).
 
 - Menú principal con botones inline, interfaz 100% en español.
 - Planes **Basic**, **Premium** y **VIP**, con duraciones de 30, 90 y 365 días.
-- Pagos con **Telegram Stars**, verificados exclusivamente mediante los
-  eventos oficiales de Telegram (`pre_checkout_query` y `successful_payment`).
-  **No se simula ningún pago.**
-- Activación automática de la suscripción al confirmarse el pago.
+- Pago por **transferencia manual**: el usuario transfiere fuera del bot
+  (banco, Yape, Plin, PayPal, etc.), sube el comprobante (foto o PDF) y un
+  **administrador aprueba o rechaza** desde Telegram con un botón.
+  **No se simula ningún pago**: la suscripción solo se activa cuando un
+  admin aprueba el comprobante.
+- Activación automática de la suscripción al aprobar el comprobante.
 - Control automático de vencimientos y notificaciones de aviso/expiración.
 - Cancelación de suscripciones desde el propio bot.
 - Base de datos SQLite (vía `aiosqlite`), con historial completo de pagos.
-- Protección contra pagos duplicados (restricción `UNIQUE` sobre el ID de
-  cargo de Telegram).
+- Protección contra solicitudes duplicadas: un usuario no puede enviar un
+  nuevo comprobante mientras tenga uno pendiente de revisión, y un mismo
+  comprobante no puede aprobarse dos veces (restricción `UNIQUE`).
 - Panel administrativo protegido por ID de Telegram, con estadísticas de
   usuarios, suscripciones activas e ingresos.
 - Comandos: `/start`, `/plans`, `/subscribe`, `/status`, `/support`, `/admin`.
@@ -33,14 +36,17 @@ telegram_subscription_bot/
 ├── scheduler.py          # Control de vencimientos y notificaciones
 ├── handlers/
 │   ├── __init__.py       # Registro de routers
+│   ├── states.py         # Estados FSM (esperando comprobante)
 │   ├── start.py          # /start y menú principal
 │   ├── plans.py          # /plans
-│   ├── payments.py        # /subscribe + lógica de pagos con Stars
+│   ├── subscribe.py       # /subscribe + flujo de transferencia manual
+│   ├── review.py          # Aprobación/rechazo de comprobantes (admin)
 │   ├── status.py          # /status, historial, cancelación
 │   ├── support.py         # /support
 │   └── admin.py           # /admin (panel protegido)
 ├── requirements.txt
 ├── .env.example
+├── runtime.txt
 └── README.md
 ```
 
@@ -52,11 +58,12 @@ telegram_subscription_bot/
 - Un bot creado con [@BotFather](https://t.me/BotFather) en Telegram (obtendrás
   un `BOT_TOKEN`).
 - Tu ID numérico de Telegram (pídeselo a [@userinfobot](https://t.me/userinfobot))
-  para configurarte como administrador.
-- Para cobrar con Telegram Stars, Telegram ya lo tiene habilitado de forma
-  nativa para bienes y servicios digitales; **no necesitas una pasarela de
-  pago externa ni un `provider_token`** (se deja vacío intencionalmente en
-  el código, tal como exige la API de Telegram para Stars).
+  para configurarte como administrador. **Este es el ID que recibirá los
+  comprobantes de pago para aprobar o rechazar.**
+- Tus datos de cobro reales (cuenta bancaria, Yape, Plin, PayPal, etc.) para
+  completar la variable `PAYMENT_INSTRUCTIONS` en el `.env`. No se requiere
+  ninguna pasarela de pago externa: el cobro ocurre fuera del bot, y el bot
+  solo gestiona el comprobante y la activación.
 
 ---
 
@@ -204,35 +211,42 @@ Termux permite correr el bot directamente desde tu teléfono Android.
 1. Abre Telegram y busca tu bot por su `@username`.
 2. Envía `/start` → deberías ver el mensaje de bienvenida y el menú inline.
 3. Envía `/plans` o toca "💼 Ver planes" → elige un plan (Basic/Premium/VIP).
-4. Elige una duración (30/90/365 días) → Telegram mostrará una factura nativa
-   para pagar con **Telegram Stars** (necesitas tener Stars en tu cuenta;
-   Telegram permite comprarlas directamente desde la app oficial).
-5. Completa el pago desde la app oficial de Telegram (Termux/el bot no
-   necesita hacer nada más: Telegram se encarga del cobro).
-6. Al confirmarse el pago, el bot recibe automáticamente el evento
-   `successful_payment`, activa la suscripción y te responde con la
-   confirmación, fecha de vencimiento e ID de transacción.
-7. Usa `/status` para ver el estado de tu suscripción, o el botón
+4. Elige una duración (30/90/365 días) → el bot muestra el monto a pagar y
+   tus datos de transferencia (`PAYMENT_INSTRUCTIONS`), y queda a la espera
+   de un comprobante.
+5. El usuario realiza la transferencia **por fuera del bot** (app del
+   banco, Yape, Plin, PayPal, etc.) y luego envía dentro del chat una
+   **foto o un PDF** del comprobante.
+6. El bot guarda la solicitud como "pendiente" y la reenvía automáticamente
+   a **todos los administradores** configurados en `ADMIN_IDS`, con botones
+   "✅ Aprobar" / "❌ Rechazar".
+7. Como administrador, revisa el comprobante y pulsa **Aprobar**: en ese
+   momento (y solo en ese momento) el bot activa la suscripción
+   automáticamente y le avisa al usuario con la fecha de vencimiento. Si
+   pulsas **Rechazar**, el usuario recibe un aviso de que su comprobante no
+   fue validado.
+8. Usa `/status` para ver el estado de tu suscripción, o el botón
    "📄 Mi estado" del menú.
-8. Usa `/admin` (solo si tu ID está en `ADMIN_IDS`) para ver estadísticas de
-   usuarios, suscripciones activas e ingresos.
+9. Usa `/admin` (solo si tu ID está en `ADMIN_IDS`) para ver estadísticas de
+   usuarios, suscripciones activas, ingresos y comprobantes pendientes.
 
-> ⚠️ Nota: para probar pagos reales necesitas Telegram Stars auténticas.
-> Telegram no ofrece un "modo sandbox" público para Stars en bots normales;
-> cualquier pago que proceses será un cargo real a la cuenta del pagador.
+> ⚠️ Nota: el bot nunca activa una suscripción por sí mismo. La única
+> forma de activarla es que un administrador pulse "✅ Aprobar" sobre un
+> comprobante real. Revisa siempre el comprobante antes de aprobar.
 
 ---
 
 ## 5. Notas técnicas
 
 - **Nunca se simulan pagos.** La única función que activa una suscripción es
-  `process_successful_payment` en `handlers/payments.py`, que solo se
-  ejecuta ante un evento `message.successful_payment` genuino enviado por
-  los servidores de Telegram.
-- **Anti-duplicados:** la tabla `payments` tiene una restricción `UNIQUE` en
-  `telegram_charge_id`. Si por cualquier motivo Telegram reenvía el mismo
-  evento de pago, el bot lo detecta y no activa una segunda suscripción ni
-  duplica el ingreso en las estadísticas.
+  `cb_review_payment` en `handlers/review.py`, y solo se ejecuta cuando un
+  administrador autorizado (`ADMIN_IDS`) pulsa "✅ Aprobar" sobre un
+  comprobante real subido por el usuario.
+- **Anti-duplicados:** mientras un usuario tenga un comprobante en estado
+  `pending`, no puede enviar uno nuevo. Además, la tabla `payments` tiene
+  una restricción `UNIQUE` sobre `pending_payment_id`, de modo que, aunque
+  dos administradores pulsen "Aprobar" casi al mismo tiempo, solo el
+  primero tiene efecto y el segundo recibe un aviso de "ya procesado".
 - **Acumulación de tiempo:** si un usuario renueva antes de que venza su
   suscripción actual, los días se acumulan a partir de la fecha de
   vencimiento vigente, en lugar de perderse.
@@ -247,7 +261,10 @@ Termux permite correr el bot directamente desde tu teléfono Android.
 
 ## 6. Personalización rápida
 
-- **Precios y planes:** edita el diccionario `PLANS` en `config.py`.
+- **Precios y planes:** edita el diccionario `PLANS` en `config.py` (ya no
+  son Stars, son montos en la moneda que definas con `CURRENCY_LABEL`).
+- **Datos de transferencia:** variable `PAYMENT_INSTRUCTIONS` en `.env`
+  (banco, cuenta, titular, Yape/Plin/PayPal, etc.).
 - **Textos del bot:** edita `texts.py`.
 - **Frecuencia de revisión de vencimientos:** variable
   `CHECK_INTERVAL_MINUTES` en `.env`.
@@ -263,7 +280,8 @@ Termux permite correr el bot directamente desde tu teléfono Android.
 | `RuntimeError: Falta la variable de entorno...` | No configuraste `.env` | Copia `.env.example` a `.env` y complétalo |
 | El bot no responde | Token inválido o bot detenido | Verifica `BOT_TOKEN` y que `python main.py` siga corriendo |
 | `/admin` dice "no autorizado" | Tu ID no está en `ADMIN_IDS` | Agrega tu ID numérico (no tu @usuario) en `.env` |
-| No aparece el botón de pago | Tu cuenta de Telegram no tiene Stars o tu región no lo soporta aún | Verifica disponibilidad de Stars en tu versión de Telegram |
+| No me llegan los comprobantes como admin | Tu ID no está en `ADMIN_IDS`, o no iniciaste conversación con el bot | Agrega tu ID y envía `/start` al bot desde tu cuenta de administrador al menos una vez |
+| El usuario dice que ya tiene "solicitud pendiente" | Hay un comprobante sin aprobar/rechazar | Revisa `/admin` → Estadísticas, o aprueba/rechaza el comprobante pendiente |
 | El bot se detiene al cerrar Termux | Android suspende el proceso | Usa `tmux` + `termux-wake-lock` como se indica arriba |
 
 ---

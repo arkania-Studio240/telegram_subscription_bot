@@ -15,6 +15,7 @@ import logging
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN
 from database import db
@@ -39,7 +40,12 @@ async def main():
         token=BOT_TOKEN,
         default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN),
     )
-    dp = Dispatcher()
+    # MemoryStorage mantiene el estado (FSM) del flujo de "esperando
+    # comprobante" mientras el proceso del bot está corriendo. Si necesitas
+    # que el estado sobreviva a un reinicio del proceso, puedes cambiar a
+    # un storage persistente (p. ej. RedisStorage), pero no es necesario
+    # para el funcionamiento normal del bot.
+    dp = Dispatcher(storage=MemoryStorage())
 
     # 3. Registrar todos los handlers
     register_all_routers(dp)

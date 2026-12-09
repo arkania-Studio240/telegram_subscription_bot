@@ -5,13 +5,21 @@ Textos centralizados en español para mantener la interfaz del bot
 consistente y fácil de traducir/editar en un solo lugar.
 """
 
-from config import BRAND_NAME, SUPPORT_USERNAME, DURATION_LABELS, EXPIRY_WARNING_DAYS
+from config import (
+    BRAND_NAME,
+    SUPPORT_USERNAME,
+    DURATION_LABELS,
+    EXPIRY_WARNING_DAYS,
+    CURRENCY_LABEL,
+)
 
 WELCOME = (
     f"👋 ¡Hola, {{name}}!\n\n"
     f"Bienvenido a *{BRAND_NAME}*.\n\n"
     "Aquí puedes gestionar tu suscripción, ver los planes disponibles "
-    "y realizar pagos de forma segura con *Telegram Stars* ⭐.\n\n"
+    "y activar tu plan mediante transferencia: eliges un plan, realizas "
+    "el pago por tu medio preferido y subes el comprobante para su "
+    "aprobación.\n\n"
     "Usa el menú de abajo para comenzar 👇"
 )
 
@@ -29,27 +37,68 @@ PLAN_DETAIL_TEMPLATE = (
     "Selecciona la duración de tu suscripción:"
 )
 
-DURATION_BUTTON_TEMPLATE = "{label} — ⭐ {price} Stars"
+DURATION_BUTTON_TEMPLATE = f"{{label}} — {CURRENCY_LABEL} {{price}}"
 
-INVOICE_TITLE_TEMPLATE = "Suscripción {plan_label} — {duration_label}"
-INVOICE_DESCRIPTION_TEMPLATE = (
-    "Activación de la suscripción {plan_label} por {duration_label}. "
-    "Pago procesado de forma segura mediante Telegram Stars."
+# --- Flujo de pago por transferencia manual ---
+
+PAYMENT_REQUEST_TEMPLATE = (
+    "💳 *Pago del plan {plan_label} — {duration_label}*\n\n"
+    f"Monto a transferir: *{CURRENCY_LABEL} {{amount}}*\n\n"
+    "📌 *Datos para la transferencia:*\n"
+    "{payment_instructions}\n\n"
+    "Una vez realizado el pago, *envía aquí mismo una foto o PDF* del "
+    "comprobante de transferencia. Lo revisaremos y activaremos tu "
+    "suscripción en cuanto se confirme.\n\n"
+    "Puedes cancelar esta solicitud con el botón de abajo."
 )
 
-PAYMENT_SUCCESS_TEMPLATE = (
-    "✅ *¡Pago confirmado!*\n\n"
+PROOF_CANCELLED = "❌ Solicitud de pago cancelada."
+
+PROOF_INVALID_CONTENT = (
+    "⚠️ Por favor envía el comprobante como *foto* o *documento PDF/imagen*. "
+    "Cualquier otro tipo de mensaje no será aceptado como comprobante."
+)
+
+PROOF_ALREADY_PENDING = (
+    "⏳ Ya tienes un comprobante *pendiente de revisión*. Espera a que un "
+    "administrador lo confirme antes de enviar uno nuevo.\n\n"
+    "Si crees que es un error, contacta a /support."
+)
+
+PROOF_RECEIVED_USER = (
+    "📤 *Comprobante recibido*\n\n"
+    "Tu comprobante para el plan *{plan_label}* ({duration_label}) fue "
+    "enviado a revisión. Te avisaremos en cuanto sea aprobado y tu "
+    "suscripción se active automáticamente."
+)
+
+PROOF_RECEIVED_ADMIN_TEMPLATE = (
+    "🧾 *Nuevo comprobante de pago*\n\n"
+    "👤 Usuario: {user_mention} (ID: `{user_id}`)\n"
+    "📦 Plan: {plan_label}\n"
+    "🗓 Duración: {duration_label}\n"
+    f"💰 Monto: {CURRENCY_LABEL} {{amount}}\n"
+    "🔖 Solicitud ID: `{pending_id}`"
+)
+
+PAYMENT_APPROVED_USER_TEMPLATE = (
+    "✅ *¡Pago aprobado!*\n\n"
     "Tu suscripción *{plan_label}* ha sido activada correctamente.\n\n"
     "🗓 Vence el: {end_date}\n"
-    "⭐ Monto pagado: {amount} Stars\n"
-    "🔖 ID de transacción: `{charge_id}`\n\n"
+    f"💰 Monto confirmado: {CURRENCY_LABEL} {{amount}}\n\n"
     "¡Gracias por tu confianza!"
 )
 
-PAYMENT_DUPLICATE = (
-    "⚠️ Este pago ya fue registrado anteriormente. No se realizó ningún "
-    "cargo adicional ni se duplicó tu suscripción."
+PAYMENT_REJECTED_USER_TEMPLATE = (
+    "❌ *Pago no confirmado*\n\n"
+    "Tu comprobante para el plan *{plan_label}* no pudo ser validado.\n\n"
+    "Si crees que es un error, contacta a /support, o vuelve a intentarlo "
+    "con /plans."
 )
+
+ADMIN_REVIEW_APPROVED_SUFFIX = "\n\n✅ *Aprobado por admin {admin_id}*"
+ADMIN_REVIEW_REJECTED_SUFFIX = "\n\n❌ *Rechazado por admin {admin_id}*"
+ADMIN_REVIEW_ALREADY_RESOLVED = "⚠️ Esta solicitud ya fue procesada antes."
 
 NO_ACTIVE_SUBSCRIPTION = (
     "ℹ️ No tienes ninguna suscripción activa en este momento.\n\n"
@@ -103,15 +152,15 @@ ADMIN_STATS_TEMPLATE = (
     "📊 *Estadísticas generales*\n\n"
     "👥 Usuarios registrados: {total_users}\n"
     "✅ Suscripciones activas: {active_subs}\n"
-    "💳 Pagos procesados: {total_payments}\n"
-    "⭐ Ingresos totales: {total_revenue} Stars\n\n"
+    "💳 Pagos aprobados: {total_payments}\n"
+    "⏳ Comprobantes pendientes de revisión: {pending_payments}\n"
+    f"💰 Ingresos totales: {CURRENCY_LABEL} " "{total_revenue}\n\n"
     "*Suscripciones activas por plan:*\n{by_plan}\n\n"
     "*Ingresos por plan:*\n{revenue_by_plan}"
 )
 
-HISTORY_EMPTY = "No tienes pagos registrados todavía."
+HISTORY_EMPTY = "No tienes pagos aprobados todavía."
 HISTORY_HEADER = "🧾 *Historial de pagos*\n\n"
 HISTORY_ITEM_TEMPLATE = (
-    "• {date} — {plan_label} ({duration} días) — ⭐ {amount} Stars\n"
-    "  ID: `{charge_id}`\n"
+    f"• {{date}} — {{plan_label}} ({{duration}} días) — {CURRENCY_LABEL} {{amount}}\n"
 )

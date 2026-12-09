@@ -52,44 +52,68 @@ CHECK_INTERVAL_MINUTES: int = int(_get_env("CHECK_INTERVAL_MINUTES", required=Fa
 # Con cuántos días de antelación se avisa que la suscripción está por vencer
 EXPIRY_WARNING_DAYS: int = int(_get_env("EXPIRY_WARNING_DAYS", required=False, default="3"))
 
+# Cuántos minutos puede permanecer "pendiente de revisión" un comprobante
+# antes de poder reenviar uno nuevo (evita que un usuario spamee comprobantes)
+PROOF_RESUBMIT_COOLDOWN_MINUTES: int = int(
+    _get_env("PROOF_RESUBMIT_COOLDOWN_MINUTES", required=False, default="0")
+)
+
+# Símbolo/código de moneda usado para mostrar los precios (no es Telegram Stars)
+CURRENCY_LABEL: str = _get_env("CURRENCY_LABEL", required=False, default="S/")
+
+# Texto libre con los datos de pago por transferencia (banco, cuenta,
+# titular, Yape/Plin/Nequi/PayPal, etc). Se muestra tal cual al usuario
+# cuando elige un plan. Usa "\n" para saltos de línea dentro del .env.
+PAYMENT_INSTRUCTIONS: str = _get_env(
+    "PAYMENT_INSTRUCTIONS",
+    required=False,
+    default=(
+        "Banco: Mi Banco\n"
+        "Titular: Tu Nombre\n"
+        "Número de cuenta: 000-000000-000\n"
+        "Yape/Plin: 999 999 999"
+    ),
+).replace("\\n", "\n")
+
 
 # ---------------------------------------------------------------------------
-# Planes y precios en Telegram Stars (XTR)
+# Planes y precios (moneda normal, pago por transferencia manual)
 # ---------------------------------------------------------------------------
-# Telegram Stars es la moneda interna de Telegram para bienes y servicios
-# digitales. Los precios se definen en "Stars" (números enteros).
+# El pago YA NO se procesa con Telegram Stars: el usuario transfiere el
+# monto indicado por fuera del bot (banco, Yape, Plin, PayPal, etc.),
+# luego sube el comprobante (foto o PDF) dentro del bot, y un administrador
+# aprueba o rechaza manualmente desde Telegram. La suscripción solo se
+# activa cuando un admin aprueba el comprobante.
 #
-# Estructura: PLANS[plan]["durations"][dias] = precio_en_stars
-#
-# Puedes modificar estos precios libremente; no requieren redeploy del
-# código salvo reiniciar el proceso del bot.
+# Estructura: PLANS[plan]["durations"][dias] = precio en la moneda definida
+# arriba (CURRENCY_LABEL). Puedes modificar estos precios libremente.
 
 PLANS = {
     "basic": {
         "label": "🔹 Basic",
         "description": "Acceso a funciones esenciales.",
         "durations": {
-            30: 50,
-            90: 130,
-            365: 450,
+            30: 15,
+            90: 40,
+            365: 140,
         },
     },
     "premium": {
         "label": "⭐ Premium",
         "description": "Acceso ampliado y soporte prioritario.",
         "durations": {
-            30: 100,
-            90: 270,
-            365: 950,
+            30: 30,
+            90: 80,
+            365: 280,
         },
     },
     "vip": {
         "label": "👑 VIP",
         "description": "Acceso total, soporte VIP y beneficios exclusivos.",
         "durations": {
-            30: 200,
-            90: 540,
-            365: 1900,
+            30: 60,
+            90: 160,
+            365: 550,
         },
     },
 }

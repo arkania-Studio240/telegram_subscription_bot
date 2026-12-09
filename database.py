@@ -5,13 +5,20 @@ Capa de acceso a datos. Usa SQLite a través de aiosqlite (API asíncrona,
 compatible con el loop de eventos de aiogram 3).
 
 Tablas:
-    users          -> usuarios que han interactuado con el bot
-    subscriptions  -> historial y estado de suscripciones por usuario
-    payments       -> historial de pagos (incluye protección anti-duplicados)
+    users             -> usuarios que han interactuado con el bot
+    subscriptions     -> historial y estado de suscripciones por usuario
+    pending_payments  -> comprobantes de transferencia subidos por el
+                         usuario, a la espera de revisión por un admin
+    payments          -> historial de pagos ya APROBADOS por un admin
 
-La protección contra pagos duplicados se implementa con una restricción
-UNIQUE sobre telegram_charge_id: cada pago confirmado por Telegram tiene
-un identificador único (telegram_payment_charge_id) que no puede repetirse.
+El pago se realiza por transferencia manual (banco, Yape, Plin, PayPal,
+etc.) fuera del bot. El usuario sube un comprobante (foto/documento), que
+queda en 'pending_payments' con estado 'pending'. Un administrador lo
+aprueba o rechaza desde Telegram; solo al aprobar se crea un registro en
+'payments' y se activa la suscripción. La restricción UNIQUE sobre
+pending_payments.id referenciado en payments.pending_payment_id evita que
+un mismo comprobante se procese (apruebe) más de una vez, incluso si dos
+administradores pulsan "Aprobar" casi al mismo tiempo.
 """
 
 import time
@@ -45,23 +52,40 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
+CREATE TABLE IF NOT EXISTS pending_payments (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id             INTEGER NOT NULL,
+    plan                TEXT NOT NULL,
+    duration_days       INTEGER NOT NULL,
+    amount              INTEGER NOT NULL,
+    proof_file_id       TEXT NOT NULL,
+    proof_type          TEXT NOT NULL,   -- photo | document
+    status              TEXT NOT NULL DEFAULT 'pending', -- pending | approved | rejected
+    admin_id            INTEGER,
+    created_at          INTEGER NOT NULL,
+    resolved_at         INTEGER,
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
 CREATE TABLE IF NOT EXISTS payments (
     id                      INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id                 INTEGER NOT NULL,
     plan                    TEXT NOT NULL,
     duration_days           INTEGER NOT NULL,
-    amount_stars            INTEGER NOT NULL,
-    telegram_charge_id      TEXT NOT NULL UNIQUE,
-    provider_charge_id      TEXT,
-    invoice_payload         TEXT,
+    amount                  INTEGER NOT NULL,
+    pending_payment_id      INTEGER NOT NULL UNIQUE,
+    approved_by_admin_id    INTEGER NOT NULL,
     status                  TEXT NOT NULL DEFAULT 'completed', -- completed | refunded
     created_at              INTEGER NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    FOREIGN KEY (pending_payment_id) REFERENCES pending_payments(id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions(status);
 CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
+CREATE INDEX IF NOT EXISTS idx_pending_user ON pending_payments(user_id);
+CREATE INDEX IF NOT EXISTS idx_pending_status ON pending_payments(status);
 """
 
 
@@ -258,59 +282,124 @@ class Database:
             return await cur.fetchall()
 
     # ------------------------------------------------------------------
-    # Pagos
+    # Comprobantes de pago pendientes (transferencia manual)
     # ------------------------------------------------------------------
-    async def payment_exists(self, telegram_charge_id: str) -> bool:
-        """Protección anti-duplicados: comprueba si ya procesamos este cargo."""
+    async def get_pending_request(self, user_id: int) -> Optional[aiosqlite.Row]:
+        """Devuelve el comprobante en estado 'pending' del usuario, si existe."""
         async with self._conn() as db:
             cur = await db.execute(
-                "SELECT 1 FROM payments WHERE telegram_charge_id = ?",
-                (telegram_charge_id,),
+                """
+                SELECT * FROM pending_payments
+                WHERE user_id = ? AND status = 'pending'
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (user_id,),
             )
-            row = await cur.fetchone()
-            return row is not None
+            return await cur.fetchone()
 
-    async def record_payment(
+    async def create_pending_payment(
         self,
         user_id: int,
         plan: str,
         duration_days: int,
-        amount_stars: int,
-        telegram_charge_id: str,
-        provider_charge_id: Optional[str],
-        invoice_payload: str,
-    ) -> bool:
+        amount: int,
+        proof_file_id: str,
+        proof_type: str,
+    ) -> int:
+        async with self._conn() as db:
+            cur = await db.execute(
+                """
+                INSERT INTO pending_payments
+                    (user_id, plan, duration_days, amount, proof_file_id,
+                     proof_type, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)
+                """,
+                (user_id, plan, duration_days, amount, proof_file_id, proof_type, int(time.time())),
+            )
+            await db.commit()
+            return cur.lastrowid
+
+    async def get_pending_payment_by_id(self, pending_id: int) -> Optional[aiosqlite.Row]:
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT * FROM pending_payments WHERE id = ?", (pending_id,)
+            )
+            return await cur.fetchone()
+
+    async def approve_pending_payment(self, pending_id: int, admin_id: int) -> bool:
         """
-        Inserta el pago. Devuelve False si el telegram_charge_id ya existía
-        (pago duplicado, no se procesa de nuevo), True si se insertó.
+        Aprueba un comprobante: lo marca como 'approved' y crea el registro
+        definitivo en 'payments'. Devuelve False si el comprobante ya no
+        estaba en estado 'pending' (evita doble aprobación por dos admins).
         """
-        try:
-            async with self._conn() as db:
+        now = int(time.time())
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT * FROM pending_payments WHERE id = ? AND status = 'pending'",
+                (pending_id,),
+            )
+            pending = await cur.fetchone()
+            if not pending:
+                return False
+
+            await db.execute(
+                """
+                UPDATE pending_payments
+                SET status = 'approved', admin_id = ?, resolved_at = ?
+                WHERE id = ?
+                """,
+                (admin_id, now, pending_id),
+            )
+            try:
                 await db.execute(
                     """
                     INSERT INTO payments
-                        (user_id, plan, duration_days, amount_stars,
-                         telegram_charge_id, provider_charge_id, invoice_payload,
-                         status, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?)
+                        (user_id, plan, duration_days, amount,
+                         pending_payment_id, approved_by_admin_id, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, 'completed', ?)
                     """,
                     (
-                        user_id,
-                        plan,
-                        duration_days,
-                        amount_stars,
-                        telegram_charge_id,
-                        provider_charge_id,
-                        invoice_payload,
-                        int(time.time()),
+                        pending["user_id"],
+                        pending["plan"],
+                        pending["duration_days"],
+                        pending["amount"],
+                        pending_id,
+                        admin_id,
+                        now,
                     ),
                 )
-                await db.commit()
-                return True
-        except aiosqlite.IntegrityError:
-            # telegram_charge_id duplicado -> ya se procesó este pago antes
-            return False
+            except aiosqlite.IntegrityError:
+                # Ya existía un pago para este pending_payment_id (carrera
+                # entre dos admins aprobando a la vez): no duplicar.
+                await db.rollback()
+                return False
 
+            await db.commit()
+            return True
+
+    async def reject_pending_payment(self, pending_id: int, admin_id: int) -> bool:
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT id FROM pending_payments WHERE id = ? AND status = 'pending'",
+                (pending_id,),
+            )
+            row = await cur.fetchone()
+            if not row:
+                return False
+            await db.execute(
+                """
+                UPDATE pending_payments
+                SET status = 'rejected', admin_id = ?, resolved_at = ?
+                WHERE id = ?
+                """,
+                (admin_id, int(time.time()), pending_id),
+            )
+            await db.commit()
+            return True
+
+    # ------------------------------------------------------------------
+    # Pagos aprobados (historial)
+    # ------------------------------------------------------------------
     async def get_payment_history(self, user_id: int, limit: int = 10):
         async with self._conn() as db:
             cur = await db.execute(
@@ -327,7 +416,7 @@ class Database:
     async def total_revenue(self) -> int:
         async with self._conn() as db:
             cur = await db.execute(
-                "SELECT COALESCE(SUM(amount_stars), 0) AS total FROM payments WHERE status = 'completed'"
+                "SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'completed'"
             )
             row = await cur.fetchone()
             return row["total"]
@@ -336,7 +425,7 @@ class Database:
         async with self._conn() as db:
             cur = await db.execute(
                 """
-                SELECT plan, COALESCE(SUM(amount_stars), 0) AS total, COUNT(*) AS c
+                SELECT plan, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS c
                 FROM payments
                 WHERE status = 'completed'
                 GROUP BY plan
@@ -347,6 +436,14 @@ class Database:
     async def count_payments(self) -> int:
         async with self._conn() as db:
             cur = await db.execute("SELECT COUNT(*) AS c FROM payments")
+            row = await cur.fetchone()
+            return row["c"]
+
+    async def count_pending_payments(self) -> int:
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT COUNT(*) AS c FROM pending_payments WHERE status = 'pending'"
+            )
             row = await cur.fetchone()
             return row["c"]
 
