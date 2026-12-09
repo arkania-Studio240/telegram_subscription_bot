@@ -66,8 +66,7 @@ async def cb_history(callback: CallbackQuery):
                 date=_fmt_date(row["created_at"]),
                 plan_label=plan["label"],
                 duration=row["duration_days"],
-                amount=row["amount_stars"],
-                charge_id=row["telegram_charge_id"],
+                amount=row["amount"],
             )
     await callback.message.edit_text(
         text, reply_markup=back_to_menu_kb(), parse_mode="Markdown"
