@@ -38,6 +38,15 @@ PLAN_DETAIL_TEMPLATE = (
 )
 
 DURATION_BUTTON_TEMPLATE = f"{{label}} — {CURRENCY_LABEL} {{price}}"
+DISCOUNT_DURATION_BUTTON_TEMPLATE = (
+    f"{{label}} — 🎉 {CURRENCY_LABEL} {{price}} (antes {CURRENCY_LABEL} {{original_price}})"
+)
+
+PLAN_DETAIL_FIRST_TIME_NOTE = (
+    "\n\n🎉 *¡Oferta de bienvenida!* Tu primer mes (30 días) tiene un "
+    f"precio especial de *{CURRENCY_LABEL} {{discount_price}}*, sin importar "
+    "el plan que elijas."
+)
 
 # --- Flujo de pago por transferencia manual ---
 

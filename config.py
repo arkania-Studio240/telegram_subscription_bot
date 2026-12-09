@@ -61,6 +61,14 @@ PROOF_RESUBMIT_COOLDOWN_MINUTES: int = int(
 # Símbolo/código de moneda usado para mostrar los precios (no es Telegram Stars)
 CURRENCY_LABEL: str = _get_env("CURRENCY_LABEL", required=False, default="S/")
 
+# Precio promocional del PRIMER MES (duración de 30 días) para usuarios
+# que nunca hayan tenido un pago aprobado antes. Aplica sin importar el
+# plan elegido (Basic/Premium/VIP). Después de la primera compra, se
+# cobra el precio normal de cada plan.
+FIRST_MONTH_DISCOUNT_PRICE: int = int(
+    _get_env("FIRST_MONTH_DISCOUNT_PRICE", required=False, default="9")
+)
+
 # Texto libre con los datos de pago por transferencia (banco, cuenta,
 # titular, Yape/Plin/Nequi/PayPal, etc). Se muestra tal cual al usuario
 # cuando elige un plan. Usa "\n" para saltos de línea dentro del .env.

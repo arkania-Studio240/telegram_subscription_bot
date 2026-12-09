@@ -439,6 +439,18 @@ class Database:
             row = await cur.fetchone()
             return row["c"]
 
+    async def is_first_time_buyer(self, user_id: int) -> bool:
+        """
+        True si el usuario NUNCA tuvo un pago aprobado antes. Se usa para
+        aplicar el descuento del primer mes una única vez por usuario.
+        """
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT 1 FROM payments WHERE user_id = ? LIMIT 1", (user_id,)
+            )
+            row = await cur.fetchone()
+            return row is None
+
     async def count_pending_payments(self) -> int:
         async with self._conn() as db:
             cur = await db.execute(

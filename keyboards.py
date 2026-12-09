@@ -7,8 +7,8 @@ Construcción de todos los teclados inline usados por el bot.
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from config import PLANS, DURATION_LABELS
-from texts import DURATION_BUTTON_TEMPLATE
+from config import PLANS, DURATION_LABELS, FIRST_MONTH_DISCOUNT_PRICE
+from texts import DURATION_BUTTON_TEMPLATE, DISCOUNT_DURATION_BUTTON_TEMPLATE
 
 
 def main_menu_kb() -> InlineKeyboardMarkup:
@@ -31,12 +31,22 @@ def plans_kb() -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
-def durations_kb(plan_key: str) -> InlineKeyboardMarkup:
+def durations_kb(plan_key: str, first_time: bool = False) -> InlineKeyboardMarkup:
+    """
+    first_time=True muestra el precio promocional del primer mes
+    (FIRST_MONTH_DISCOUNT_PRICE) en la opción de 30 días, en vez del
+    precio normal del plan.
+    """
     plan = PLANS[plan_key]
     builder = InlineKeyboardBuilder()
     for days, price in plan["durations"].items():
         label = DURATION_LABELS[days]
-        text = DURATION_BUTTON_TEMPLATE.format(label=label, price=price)
+        if days == 30 and first_time:
+            text = DISCOUNT_DURATION_BUTTON_TEMPLATE.format(
+                label=label, price=FIRST_MONTH_DISCOUNT_PRICE, original_price=price
+            )
+        else:
+            text = DURATION_BUTTON_TEMPLATE.format(label=label, price=price)
         builder.button(text=text, callback_data=f"sub:{plan_key}:{days}")
     builder.button(text="⬅️ Volver a planes", callback_data="menu:plans")
     builder.adjust(1)
