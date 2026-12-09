@@ -1,0 +1,47 @@
+"""
+handlers/plans.py
+-------------------
+Comando /plans y navegación por planes/duraciones.
+"""
+
+from aiogram import Router, F
+from aiogram.filters import Command
+from aiogram.types import Message, CallbackQuery
+
+from config import PLANS
+from keyboards import plans_kb, durations_kb
+import texts
+
+router = Router(name="plans")
+
+
+@router.message(Command("plans"))
+async def cmd_plans(message: Message):
+    await message.answer(
+        texts.PLANS_CAPTION, reply_markup=plans_kb(), parse_mode="Markdown"
+    )
+
+
+@router.callback_query(F.data == "menu:plans")
+async def cb_show_plans(callback: CallbackQuery):
+    await callback.message.edit_text(
+        texts.PLANS_CAPTION, reply_markup=plans_kb(), parse_mode="Markdown"
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("plan:"))
+async def cb_plan_detail(callback: CallbackQuery):
+    plan_key = callback.data.split(":")[1]
+    plan = PLANS.get(plan_key)
+    if not plan:
+        await callback.answer("Plan no encontrado.", show_alert=True)
+        return
+
+    text = texts.PLAN_DETAIL_TEMPLATE.format(
+        label=plan["label"], description=plan["description"]
+    )
+    await callback.message.edit_text(
+        text, reply_markup=durations_kb(plan_key), parse_mode="Markdown"
+    )
+    await callback.answer()
