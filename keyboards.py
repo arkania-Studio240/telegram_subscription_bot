@@ -1,0 +1,66 @@
+"""
+keyboards.py
+-------------
+Construcción de todos los teclados inline usados por el bot.
+"""
+
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+from config import PLANS, DURATION_LABELS
+from texts import DURATION_BUTTON_TEMPLATE
+
+
+def main_menu_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="💼 Ver planes", callback_data="menu:plans")
+    builder.button(text="📄 Mi estado", callback_data="menu:status")
+    builder.button(text="🧾 Historial de pagos", callback_data="menu:history")
+    builder.button(text="🛑 Cancelar suscripción", callback_data="menu:cancel")
+    builder.button(text="🆘 Soporte", callback_data="menu:support")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def plans_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for plan_key, plan in PLANS.items():
+        builder.button(text=plan["label"], callback_data=f"plan:{plan_key}")
+    builder.button(text="⬅️ Volver al menú", callback_data="menu:main")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def durations_kb(plan_key: str) -> InlineKeyboardMarkup:
+    plan = PLANS[plan_key]
+    builder = InlineKeyboardBuilder()
+    for days, price in plan["durations"].items():
+        label = DURATION_LABELS[days]
+        text = DURATION_BUTTON_TEMPLATE.format(label=label, price=price)
+        builder.button(text=text, callback_data=f"sub:{plan_key}:{days}")
+    builder.button(text="⬅️ Volver a planes", callback_data="menu:plans")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def back_to_menu_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="⬅️ Volver al menú", callback_data="menu:main")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def confirm_cancel_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="✅ Sí, cancelar", callback_data="cancel:confirm")
+    builder.button(text="❌ No, volver", callback_data="menu:main")
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+def admin_panel_kb() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="📊 Estadísticas", callback_data="admin:stats")
+    builder.button(text="⬅️ Salir", callback_data="admin:exit")
+    builder.adjust(1)
+    return builder.as_markup()

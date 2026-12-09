@@ -1,0 +1,65 @@
+"""
+main.py
+--------
+Punto de entrada de la aplicación. Inicializa la base de datos, el bot,
+el dispatcher con todos los routers, y lanza el scheduler de vencimientos
+en segundo plano junto con el polling de Telegram.
+
+Ejecución:
+    python main.py
+"""
+
+import asyncio
+import logging
+
+from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+
+from config import BOT_TOKEN
+from database import db
+from handlers import register_all_routers
+from scheduler import run_scheduler
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+async def main():
+    # 1. Inicializar base de datos (crea tablas si no existen)
+    await db.init()
+    logger.info("Base de datos inicializada.")
+
+    # 2. Crear bot y dispatcher
+    bot = Bot(
+        token=BOT_TOKEN,
+        default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN),
+    )
+    dp = Dispatcher()
+
+    # 3. Registrar todos los handlers
+    register_all_routers(dp)
+
+    # 4. Lanzar el scheduler de vencimientos en segundo plano
+    scheduler_task = asyncio.create_task(run_scheduler(bot))
+
+    # 5. Eliminar cualquier webhook previo (necesario si se alternó con polling)
+    await bot.delete_webhook(drop_pending_updates=True)
+
+    logger.info("Bot iniciado. Esperando actualizaciones (polling)...")
+    try:
+        await dp.start_polling(bot)
+    finally:
+        scheduler_task.cancel()
+        await bot.session.close()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except (KeyboardInterrupt, SystemExit):
+        logger.info("Bot detenido manualmente.")

@@ -1,0 +1,102 @@
+"""
+config.py
+----------
+Configuración central del bot: variables de entorno, planes de suscripción
+y parámetros generales. Todos los secretos se cargan desde variables de
+entorno (archivo .env) y nunca se escriben directamente en el código.
+"""
+
+import os
+from dotenv import load_dotenv
+
+# Carga el archivo .env si existe (en producción también puedes exportar
+# las variables directamente en el sistema/servidor).
+load_dotenv()
+
+
+def _get_env(name: str, required: bool = True, default=None):
+    value = os.getenv(name, default)
+    if required and (value is None or value == ""):
+        raise RuntimeError(
+            f"Falta la variable de entorno obligatoria '{name}'. "
+            f"Revisa tu archivo .env (usa .env.example como referencia)."
+        )
+    return value
+
+
+# ---------------------------------------------------------------------------
+# Credenciales y parámetros básicos
+# ---------------------------------------------------------------------------
+
+BOT_TOKEN: str = _get_env("BOT_TOKEN")
+
+# IDs de administradores de Telegram, separados por comas en el .env
+# Ejemplo: ADMIN_IDS=123456789,987654321
+_admin_ids_raw = _get_env("ADMIN_IDS", required=False, default="")
+ADMIN_IDS: set[int] = {
+    int(x.strip()) for x in _admin_ids_raw.split(",") if x.strip().isdigit()
+}
+
+# Usuario de soporte que se muestra en el comando /support
+SUPPORT_USERNAME: str = _get_env("SUPPORT_USERNAME", required=False, default="soporte")
+
+# Ruta del archivo de base de datos SQLite
+DB_PATH: str = _get_env("DB_PATH", required=False, default="subscriptions.db")
+
+# Nombre de la tienda / marca que aparece en los textos del bot
+BRAND_NAME: str = _get_env("BRAND_NAME", required=False, default="Mi Bot de Suscripciones")
+
+# Cada cuántos minutos el scheduler revisa vencimientos de suscripciones
+CHECK_INTERVAL_MINUTES: int = int(_get_env("CHECK_INTERVAL_MINUTES", required=False, default="60"))
+
+# Con cuántos días de antelación se avisa que la suscripción está por vencer
+EXPIRY_WARNING_DAYS: int = int(_get_env("EXPIRY_WARNING_DAYS", required=False, default="3"))
+
+
+# ---------------------------------------------------------------------------
+# Planes y precios en Telegram Stars (XTR)
+# ---------------------------------------------------------------------------
+# Telegram Stars es la moneda interna de Telegram para bienes y servicios
+# digitales. Los precios se definen en "Stars" (números enteros).
+#
+# Estructura: PLANS[plan]["durations"][dias] = precio_en_stars
+#
+# Puedes modificar estos precios libremente; no requieren redeploy del
+# código salvo reiniciar el proceso del bot.
+
+PLANS = {
+    "basic": {
+        "label": "🔹 Basic",
+        "description": "Acceso a funciones esenciales.",
+        "durations": {
+            30: 50,
+            90: 130,
+            365: 450,
+        },
+    },
+    "premium": {
+        "label": "⭐ Premium",
+        "description": "Acceso ampliado y soporte prioritario.",
+        "durations": {
+            30: 100,
+            90: 270,
+            365: 950,
+        },
+    },
+    "vip": {
+        "label": "👑 VIP",
+        "description": "Acceso total, soporte VIP y beneficios exclusivos.",
+        "durations": {
+            30: 200,
+            90: 540,
+            365: 1900,
+        },
+    },
+}
+
+# Duraciones válidas (en días) y su etiqueta en español
+DURATION_LABELS = {
+    30: "30 días (1 mes)",
+    90: "90 días (3 meses)",
+    365: "365 días (1 año)",
+}
