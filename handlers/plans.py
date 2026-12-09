@@ -8,7 +8,8 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
-from config import PLANS
+from config import PLANS, FIRST_MONTH_DISCOUNT_PRICE
+from database import db
 from keyboards import plans_kb, durations_kb
 import texts
 
@@ -38,10 +39,19 @@ async def cb_plan_detail(callback: CallbackQuery):
         await callback.answer("Plan no encontrado.", show_alert=True)
         return
 
+    first_time = await db.is_first_time_buyer(callback.from_user.id)
+
     text = texts.PLAN_DETAIL_TEMPLATE.format(
         label=plan["label"], description=plan["description"]
     )
+    if first_time:
+        text += texts.PLAN_DETAIL_FIRST_TIME_NOTE.format(
+            discount_price=FIRST_MONTH_DISCOUNT_PRICE
+        )
+
     await callback.message.edit_text(
-        text, reply_markup=durations_kb(plan_key), parse_mode="Markdown"
+        text,
+        reply_markup=durations_kb(plan_key, first_time=first_time),
+        parse_mode="Markdown",
     )
     await callback.answer()

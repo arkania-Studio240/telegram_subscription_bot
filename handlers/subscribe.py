@@ -26,7 +26,13 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
 
-from config import PLANS, DURATION_LABELS, ADMIN_IDS, PAYMENT_INSTRUCTIONS
+from config import (
+    PLANS,
+    DURATION_LABELS,
+    ADMIN_IDS,
+    PAYMENT_INSTRUCTIONS,
+    FIRST_MONTH_DISCOUNT_PRICE,
+)
 from database import db
 from keyboards import plans_kb, cancel_proof_kb, admin_review_kb, back_to_menu_kb
 from handlers.states import SubscribeStates
@@ -67,6 +73,16 @@ async def cb_request_payment(callback: CallbackQuery, state: FSMContext):
         return
 
     amount = plan["durations"][days]
+
+    # Descuento de bienvenida: 30 días al precio promocional, solo si el
+    # usuario nunca tuvo un pago aprobado antes. Se recalcula aquí (no solo
+    # en el teclado) para que el monto cobrado sea siempre el correcto,
+    # incluso si el usuario tardó en enviar el comprobante.
+    if days == 30:
+        first_time = await db.is_first_time_buyer(callback.from_user.id)
+        if first_time:
+            amount = FIRST_MONTH_DISCOUNT_PRICE
+
     duration_label = DURATION_LABELS[days]
 
     await state.set_state(SubscribeStates.waiting_proof)
