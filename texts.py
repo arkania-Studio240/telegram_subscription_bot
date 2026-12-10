@@ -20,8 +20,13 @@ WELCOME = (
     "y activar tu plan mediante transferencia: eliges un plan, realizas "
     "el pago por tu medio preferido y subes el comprobante para su "
     "aprobación.\n\n"
-    "Usa el menú de abajo para comenzar 👇"
+    "Usa el menú de abajo para comenzar 👇\n\n"
+    "Al usar el bot y la app aceptas los /terms y la /privacy."
 )
+
+LEGAL_TERMS = "📄 *Términos de uso*\n\n{url}"
+LEGAL_PRIVACY = "🔒 *Política de privacidad*\n\n{url}"
+LEGAL_UNAVAILABLE = "Los documentos legales no están disponibles por ahora. Contacta a /support."
 
 MAIN_MENU_CAPTION = "📋 *Menú principal*\n\nSelecciona una opción:"
 
