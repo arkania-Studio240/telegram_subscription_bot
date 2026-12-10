@@ -21,6 +21,8 @@ comprobante en estado 'pending', no puede enviar uno nuevo (debe esperar
 la resolución del admin o cancelar la solicitud actual).
 """
 
+import logging
+
 from aiogram import Router, F, Bot
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -39,6 +41,7 @@ from handlers.states import SubscribeStates
 import texts
 
 router = Router(name="subscribe")
+logger = logging.getLogger(__name__)
 
 
 @router.message(Command("subscribe"))
@@ -165,8 +168,10 @@ async def msg_receive_proof(message: Message, state: FSMContext, bot: Bot):
     # Reenvío a todos los administradores configurados
     user = message.from_user
     user_mention = f"@{user.username}" if user.username else (user.first_name or "Usuario")
-    await send_proof_to_admins(bot, ADMIN_IDS, user_mention, user.id, plan_key, days, amount,
-                               pending_id, proof_file_id, proof_type)
+    sent = await send_proof_to_admins(bot, ADMIN_IDS, user_mention, user.id, plan_key, days, amount,
+                                      pending_id, proof_file_id, proof_type)
+    if sent == 0:
+        logger.error("El comprobante %s no llegó a ningún admin. ADMIN_IDS=%s", pending_id, ADMIN_IDS)
 
 
 async def send_proof_to_admins(bot: Bot, admin_ids, user_mention: str, user_id: int, plan_key: str,
@@ -183,15 +188,20 @@ async def send_proof_to_admins(bot: Bot, admin_ids, user_mention: str, user_id: 
     )
     sent = 0
     for admin_id in admin_ids:
+        send = bot.send_photo if proof_type == "photo" else bot.send_document
         try:
-            send = bot.send_photo if proof_type == "photo" else bot.send_document
             await send(admin_id, proof_file_id, caption=caption,
                        reply_markup=admin_review_kb(pending_id), parse_mode="Markdown")
             sent += 1
-        except Exception:
-            # Si un admin bloqueó al bot o no inició conversación con él,
-            # no debe interrumpir el flujo del usuario.
-            continue
+        except Exception as exc:
+            # Un nombre con "_" o "*" rompe el Markdown: se reintenta como texto plano.
+            logger.warning("Comprobante %s a admin %s falló con Markdown: %s", pending_id, admin_id, exc)
+            try:
+                await send(admin_id, proof_file_id, caption=caption.replace("*", "").replace("`", ""),
+                           reply_markup=admin_review_kb(pending_id), parse_mode=None)
+                sent += 1
+            except Exception as exc2:
+                logger.error("No se pudo enviar el comprobante %s al admin %s: %s", pending_id, admin_id, exc2)
     return sent
 
 

@@ -20,6 +20,7 @@ from aiogram.types import CallbackQuery, Message
 
 from config import ADMIN_IDS, PLANS
 from database import db
+from keyboards import admin_review_kb
 import texts
 import app_link
 
@@ -139,7 +140,16 @@ async def cmd_pending(message: Message, bot: Bot):
     rows = await db.list_pending_payments()
     if not rows:
         return await message.answer(texts.ADMIN_NO_PENDING)
+    await message.answer(f"📥 {len(rows)} comprobante(s) pendiente(s):")
+    fails = 0
     for r in rows:
         mention = f"@{r['username']}" if r["username"] else (r["first_name"] or "Usuario")
-        await send_proof_to_admins(bot, [message.from_user.id], mention, r["user_id"], r["plan"],
-                                   r["duration_days"], r["amount"], r["id"], r["proof_file_id"], r["proof_type"])
+        ok = await send_proof_to_admins(bot, [message.from_user.id], mention, r["user_id"], r["plan"],
+                                        r["duration_days"], r["amount"], r["id"], r["proof_file_id"], r["proof_type"])
+        if not ok:
+            fails += 1
+            await message.answer(
+                f"⚠️ No pude mostrar la solicitud {r['id']} (usuario {r['user_id']}). "
+                f"Usa los botones de abajo:", reply_markup=admin_review_kb(r["id"]))
+    if fails:
+        await message.answer("Revisa los logs de Railway para ver el motivo.")
