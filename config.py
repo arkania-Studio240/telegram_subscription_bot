@@ -113,7 +113,7 @@ PAYMENT_INSTRUCTIONS: str = _get_env(
 PLANS = {
     "basic": {
         "label": "🔹 Basic",
-        "description": "Acceso a funciones esenciales.",
+        "description": "Solo TV en vivo.",
         "durations": {
             30: 2000,
             90: 5000,
@@ -122,7 +122,7 @@ PLANS = {
     },
     "premium": {
         "label": "⭐ Premium",
-        "description": "Acceso ampliado y soporte prioritario.",
+        "description": "TV en vivo + grabar lo que ves.",
         "durations": {
             30: 3500,
             90: 9000,
@@ -131,7 +131,7 @@ PLANS = {
     },
     "vip": {
         "label": "👑 VIP",
-        "description": "Acceso total, soporte VIP y beneficios exclusivos.",
+        "description": "TV en vivo + grabar + películas y series + versiones nuevas de la app con aviso.",
         "durations": {
             30: 5000,
             90: 13000,
