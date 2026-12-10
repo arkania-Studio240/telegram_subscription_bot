@@ -8,8 +8,8 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
-from config import APP_API_URL
-from keyboards import back_to_menu_kb
+from config import APP_API_URL, DOWNLOADER_CODE
+from keyboards import back_to_menu_kb, app_download_kb
 import texts
 
 router = Router(name="support")
@@ -26,6 +26,23 @@ async def cmd_support(message: Message):
 async def cb_support(callback: CallbackQuery):
     await callback.message.edit_text(
         texts.SUPPORT_TEMPLATE, reply_markup=back_to_menu_kb(), parse_mode="Markdown"
+    )
+    await callback.answer()
+
+
+@router.message(Command("app"))
+async def cmd_app(message: Message):
+    await message.answer(
+        texts.APP_DOWNLOAD.format(code=DOWNLOADER_CODE),
+        reply_markup=app_download_kb(), parse_mode="Markdown",
+    )
+
+
+@router.callback_query(F.data == "menu:app")
+async def cb_app(callback: CallbackQuery):
+    await callback.message.edit_text(
+        texts.APP_DOWNLOAD.format(code=DOWNLOADER_CODE),
+        reply_markup=app_download_kb(), parse_mode="Markdown",
     )
     await callback.answer()
 
