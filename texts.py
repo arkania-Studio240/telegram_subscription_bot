@@ -173,3 +173,15 @@ HISTORY_HEADER = "🧾 *Historial de pagos*\n\n"
 HISTORY_ITEM_TEMPLATE = (
     f"• {{date}} — {{plan_label}} ({{duration}} días) — {CURRENCY_LABEL} {{amount}}\n"
 )
+
+
+# ---------------------------------------------------------------------------
+# App ZaplazTV
+# ---------------------------------------------------------------------------
+APP_LINK_OK_ACTIVE = "✅ *{name}*, tu cuenta quedó vinculada.\nYa puedes entrar en *ZaplazTV* 📺"
+APP_LINK_OK_NO_SUB = (
+    "🔗 *{name}*, tu cuenta quedó vinculada, pero no tienes una suscripción activa.\n"
+    "Elige un plan aquí abajo y, cuando se apruebe tu pago, la app se desbloqueará sola."
+)
+APP_LINK_EXPIRED = "❌ Ese código no es válido o ya caducó. Genera uno nuevo en la app."
+APP_LINK_ERROR = "⚠️ No se pudo conectar con la app ahora mismo. Inténtalo de nuevo en un momento."

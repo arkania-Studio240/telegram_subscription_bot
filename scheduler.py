@@ -23,6 +23,7 @@ from aiogram import Bot
 from config import PLANS, CHECK_INTERVAL_MINUTES, EXPIRY_WARNING_DAYS
 from database import db
 import texts
+import app_link
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,7 @@ async def _expire_overdue_subscriptions(bot: Bot):
     rows = await db.get_expired_active_subscriptions()
     for sub in rows:
         await db.expire_subscription(sub["id"])
+        await app_link.push_sub(sub["user_id"])
         plan = PLANS.get(sub["plan"], {"label": sub["plan"]})
         text = texts.EXPIRED_TEMPLATE.format(
             plan_label=plan["label"], end_date=_fmt_date(sub["end_date"])

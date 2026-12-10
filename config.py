@@ -46,6 +46,11 @@ DB_PATH: str = _get_env("DB_PATH", required=False, default="subscriptions.db")
 # Nombre de la tienda / marca que aparece en los textos del bot
 BRAND_NAME: str = _get_env("BRAND_NAME", required=False, default="Mi Bot de Suscripciones")
 
+# Conexión con la app ZaplazTV (Worker de Cloudflare). Si se dejan vacíos,
+# el bot funciona igual que antes, sin vincular la app.
+APP_API_URL: str = _get_env("APP_API_URL", required=False, default="")
+APP_API_SECRET: str = _get_env("APP_API_SECRET", required=False, default="")
+
 # Cada cuántos minutos el scheduler revisa vencimientos de suscripciones
 CHECK_INTERVAL_MINUTES: int = int(_get_env("CHECK_INTERVAL_MINUTES", required=False, default="60"))
 

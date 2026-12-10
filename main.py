@@ -21,6 +21,7 @@ from config import BOT_TOKEN
 from database import db
 from handlers import register_all_routers
 from scheduler import run_scheduler
+import app_link
 
 
 logging.basicConfig(
@@ -34,6 +35,7 @@ async def main():
     # 1. Inicializar base de datos (crea tablas si no existen)
     await db.init()
     logger.info("Base de datos inicializada.")
+    await app_link.sync_all()   # envía las suscripciones activas a la app ZaplazTV
 
     # 2. Crear bot y dispatcher
     bot = Bot(
