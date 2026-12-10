@@ -89,3 +89,13 @@ def admin_review_kb(pending_id: int) -> InlineKeyboardMarkup:
     builder.button(text="❌ Rechazar", callback_data=f"review:reject:{pending_id}")
     builder.adjust(2)
     return builder.as_markup()
+
+
+def pending_options_kb() -> InlineKeyboardMarkup:
+    """Opciones cuando el usuario ya tiene un comprobante en revisión."""
+    builder = InlineKeyboardBuilder()
+    builder.button(text="🔁 Enviar otro comprobante", callback_data="pend:replace")
+    builder.button(text="🗑 Cancelar solicitud", callback_data="pend:cancel")
+    builder.button(text="⬅️ Volver al menú", callback_data="menu:main")
+    builder.adjust(1)
+    return builder.as_markup()

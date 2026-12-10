@@ -69,10 +69,22 @@ PROOF_INVALID_CONTENT = (
 )
 
 PROOF_ALREADY_PENDING = (
-    "⏳ Ya tienes un comprobante *pendiente de revisión*. Espera a que un "
-    "administrador lo confirme antes de enviar uno nuevo.\n\n"
-    "Si crees que es un error, contacta a /support."
+    "⏳ Ya tienes un comprobante *pendiente de revisión*.\n\n"
+    "Si te equivocaste de foto o de plan, puedes enviar otro comprobante "
+    "(reemplaza al anterior) o cancelar la solicitud."
 )
+
+PROOF_REPLACE_PROMPT = (
+    "🔁 Solicitud anterior retirada.\n\n"
+    "Envía ahora la nueva *foto* o *PDF* del comprobante para el plan "
+    "*{plan_label}* ({duration_label})."
+)
+
+PROOF_WITHDRAWN = "🗑 Tu solicitud fue cancelada. Puedes elegir un plan de nuevo cuando quieras."
+
+NO_PENDING_PROOF = "No tienes ningún comprobante pendiente."
+
+ADMIN_NO_PENDING = "✅ No hay comprobantes pendientes de revisión."
 
 PROOF_RECEIVED_USER = (
     "📤 *Comprobante recibido*\n\n"

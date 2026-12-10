@@ -319,6 +319,32 @@ class Database:
             await db.commit()
             return cur.lastrowid
 
+    async def withdraw_pending(self, user_id: int) -> Optional[aiosqlite.Row]:
+        """El usuario retira su comprobante pendiente (para cancelar o reemplazarlo).
+        Devuelve la solicitud retirada, o None si no había ninguna."""
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT * FROM pending_payments WHERE user_id = ? AND status = 'pending' "
+                "ORDER BY created_at DESC LIMIT 1", (user_id,))
+            row = await cur.fetchone()
+            if not row:
+                return None
+            await db.execute(
+                "UPDATE pending_payments SET status = 'withdrawn', resolved_at = ? "
+                "WHERE user_id = ? AND status = 'pending'", (int(time.time()), user_id))
+            await db.commit()
+            return row
+
+    async def list_pending_payments(self, limit: int = 20):
+        async with self._conn() as db:
+            cur = await db.execute(
+                """
+                SELECT p.*, u.username, u.first_name FROM pending_payments p
+                LEFT JOIN users u ON u.user_id = p.user_id
+                WHERE p.status = 'pending' ORDER BY p.created_at ASC LIMIT ?
+                """, (limit,))
+            return await cur.fetchall()
+
     async def get_pending_payment_by_id(self, pending_id: int) -> Optional[aiosqlite.Row]:
         async with self._conn() as db:
             cur = await db.execute(
