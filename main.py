@@ -17,7 +17,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 
-from config import BOT_TOKEN
+from config import BOT_TOKEN, ADMIN_IDS
 from database import db
 from handlers import register_all_routers
 from scheduler import run_scheduler
@@ -57,6 +57,14 @@ async def main():
 
     # 5. Eliminar cualquier webhook previo (necesario si se alternó con polling)
     await bot.delete_webhook(drop_pending_updates=True)
+
+    # Aviso a los admins: confirma que ADMIN_IDS está bien configurado
+    logger.info("Admins configurados: %s", ADMIN_IDS or "NINGUNO (revisa ADMIN_IDS)")
+    for admin_id in ADMIN_IDS:
+        try:
+            await bot.send_message(admin_id, "✅ Bot en línea. Eres administrador: aquí te llegarán los comprobantes.\nUsa /pendientes para ver los que estén esperando.", parse_mode=None)
+        except Exception as exc:
+            logger.warning("No se pudo avisar al admin %s (¿envió /start al bot?): %s", admin_id, exc)
 
     logger.info("Bot iniciado. Esperando actualizaciones (polling)...")
     try:
