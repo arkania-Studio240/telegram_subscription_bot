@@ -10,7 +10,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
-from config import PLANS
+from config import money, PLANS
 from database import db
 from keyboards import back_to_menu_kb, confirm_cancel_kb, main_menu_kb
 import texts
@@ -67,7 +67,7 @@ async def cb_history(callback: CallbackQuery):
                 date=_fmt_date(row["created_at"]),
                 plan_label=plan["label"],
                 duration=row["duration_days"],
-                amount=row["amount"],
+                amount=money(row["amount"]),
             )
     await callback.message.edit_text(
         text, reply_markup=back_to_menu_kb(), parse_mode="Markdown"

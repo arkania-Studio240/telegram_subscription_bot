@@ -8,7 +8,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
-from config import PLANS, FIRST_MONTH_DISCOUNT_PRICE
+from config import money, PLANS, FIRST_MONTH_DISCOUNT_PRICE
 from database import db
 from keyboards import plans_kb, durations_kb
 import texts
@@ -46,7 +46,7 @@ async def cb_plan_detail(callback: CallbackQuery):
     )
     if first_time:
         text += texts.PLAN_DETAIL_FIRST_TIME_NOTE.format(
-            discount_price=FIRST_MONTH_DISCOUNT_PRICE
+            discount_price=money(FIRST_MONTH_DISCOUNT_PRICE)
         )
 
     await callback.message.edit_text(

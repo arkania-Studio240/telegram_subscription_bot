@@ -12,7 +12,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
-from config import ADMIN_IDS, PLANS
+from config import money, ADMIN_IDS, PLANS
 from database import db
 from keyboards import admin_panel_kb
 import texts
@@ -68,7 +68,7 @@ async def cb_admin_stats(callback: CallbackQuery):
     if revenue_rows:
         revenue_by_plan = "\n".join(
             f"  • {PLANS.get(r['plan'], {'label': r['plan']})['label']}: "
-            f"⭐ {r['total']} ({r['c']} pagos)"
+            f"{money(r['total'])} ({r['c']} pagos)"
             for r in revenue_rows
         )
     else:
@@ -79,7 +79,7 @@ async def cb_admin_stats(callback: CallbackQuery):
         active_subs=active_subs,
         total_payments=total_payments,
         pending_payments=pending_payments,
-        total_revenue=total_revenue,
+        total_revenue=money(total_revenue),
         by_plan=by_plan,
         revenue_by_plan=revenue_by_plan,
     )

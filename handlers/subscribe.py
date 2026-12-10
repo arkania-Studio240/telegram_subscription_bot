@@ -29,6 +29,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
 
 from config import (
+    money,
     PLANS,
     DURATION_LABELS,
     ADMIN_IDS,
@@ -94,7 +95,7 @@ async def cb_request_payment(callback: CallbackQuery, state: FSMContext):
     text = texts.PAYMENT_REQUEST_TEMPLATE.format(
         plan_label=plan["label"],
         duration_label=duration_label,
-        amount=amount,
+        amount=money(amount),
         payment_instructions=PAYMENT_INSTRUCTIONS,
     )
 
@@ -183,7 +184,7 @@ async def send_proof_to_admins(bot: Bot, admin_ids, user_mention: str, user_id: 
         user_id=user_id,
         plan_label=plan["label"],
         duration_label=DURATION_LABELS.get(days, f"{days} días"),
-        amount=amount,
+        amount=money(amount),
         pending_id=pending_id,
     )
     sent = 0

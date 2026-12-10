@@ -18,7 +18,7 @@ from aiogram import Router, F, Bot
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from config import ADMIN_IDS, PLANS
+from config import money, ADMIN_IDS, PLANS
 from database import db
 from keyboards import admin_review_kb
 import texts
@@ -78,7 +78,7 @@ async def cb_review_payment(callback: CallbackQuery, bot: Bot):
                 texts.PAYMENT_APPROVED_USER_TEMPLATE.format(
                     plan_label=plan["label"],
                     end_date=_fmt_date(sub["end_date"]),
-                    amount=pending["amount"],
+                    amount=money(pending["amount"]),
                 ),
                 parse_mode="Markdown",
             )
