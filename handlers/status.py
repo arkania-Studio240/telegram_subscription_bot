@@ -14,6 +14,7 @@ from config import PLANS
 from database import db
 from keyboards import back_to_menu_kb, confirm_cancel_kb, main_menu_kb
 import texts
+import app_link
 
 router = Router(name="status")
 
@@ -99,6 +100,8 @@ async def cb_ask_cancel(callback: CallbackQuery):
 @router.callback_query(F.data == "cancel:confirm")
 async def cb_confirm_cancel(callback: CallbackQuery):
     cancelled = await db.cancel_subscription(callback.from_user.id)
+    if cancelled:
+        await app_link.push_sub(callback.from_user.id)   # bloquea la app
     text = texts.SUBSCRIPTION_CANCELLED if cancelled else texts.NO_SUBSCRIPTION_TO_CANCEL
     await callback.message.edit_text(
         text, reply_markup=main_menu_kb(), parse_mode="Markdown"

@@ -20,6 +20,7 @@ from aiogram.types import CallbackQuery
 from config import ADMIN_IDS, PLANS
 from database import db
 import texts
+import app_link
 
 router = Router(name="review")
 
@@ -66,6 +67,7 @@ async def cb_review_payment(callback: CallbackQuery, bot: Bot):
             duration_days=pending["duration_days"],
         )
         sub = await db.get_active_subscription(pending["user_id"])
+        await app_link.push_sub(pending["user_id"])   # desbloquea la app al instante
 
         # Notificar al usuario
         try:
