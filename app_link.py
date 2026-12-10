@@ -36,8 +36,10 @@ async def _post(path: str, payload: dict) -> dict:
         async with s.post(APP_API_URL.rstrip("/") + path, json=payload,
                           headers={"x-api-secret": APP_API_SECRET}) as r:
             data = await r.json(content_type=None)
-            if r.status >= 400:
-                logger.warning("Worker %s respondió %s: %s", path, r.status, data)
+            if r.status == 403:
+                logger.warning("APP: el Worker rechazó la clave (403). APP_API_SECRET no coincide con API_SECRET de Cloudflare.")
+            elif r.status >= 400:
+                logger.warning("APP: el Worker %s respondió %s: %s", path, r.status, data)
             return data or {}
 
 
@@ -49,13 +51,14 @@ async def _end_of(user_id: int) -> tuple[int, str]:
 async def link_app(code: str, user_id: int, name: str) -> dict:
     """Devuelve {'ok': True} o {'ok': False, 'reason': 'expired' | 'error'}."""
     if not enabled():
+        logger.warning("APP: faltan APP_API_URL o APP_API_SECRET en las variables del bot.")
         return {"ok": False, "reason": "error"}
     end, plan = await _end_of(user_id)
     try:
         return await _post("/bot/link", {"code": code.upper(), "uid": str(user_id),
                                          "name": name, "end": end, "plan": plan})
     except Exception as exc:
-        logger.warning("No se pudo vincular la app: %s", exc)
+        logger.warning("APP: no se pudo conectar con el Worker (%s): %s", APP_API_URL, exc)
         return {"ok": False, "reason": "error"}
 
 
