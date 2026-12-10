@@ -37,14 +37,14 @@ PLAN_DETAIL_TEMPLATE = (
     "Selecciona la duración de tu suscripción:"
 )
 
-DURATION_BUTTON_TEMPLATE = f"{{label}} — {CURRENCY_LABEL} {{price}}"
+DURATION_BUTTON_TEMPLATE = f"{{label}} — {{price}}"
 DISCOUNT_DURATION_BUTTON_TEMPLATE = (
-    f"{{label}} — 🎉 {CURRENCY_LABEL} {{price}} (antes {CURRENCY_LABEL} {{original_price}})"
+    f"{{label}} — 🎉 {{price}} (antes {{original_price}})"
 )
 
 PLAN_DETAIL_FIRST_TIME_NOTE = (
     "\n\n🎉 *¡Oferta de bienvenida!* Tu primer mes (30 días) tiene un "
-    f"precio especial de *{CURRENCY_LABEL} {{discount_price}}*, sin importar "
+    f"precio especial de *{{discount_price}}*, sin importar "
     "el plan que elijas."
 )
 
@@ -52,7 +52,7 @@ PLAN_DETAIL_FIRST_TIME_NOTE = (
 
 PAYMENT_REQUEST_TEMPLATE = (
     "💳 *Pago del plan {plan_label} — {duration_label}*\n\n"
-    f"Monto a transferir: *{CURRENCY_LABEL} {{amount}}*\n\n"
+    f"Monto a transferir: *{{amount}}*\n\n"
     "📌 *Datos para la transferencia:*\n"
     "{payment_instructions}\n\n"
     "Una vez realizado el pago, *envía aquí mismo una foto o PDF* del "
@@ -98,7 +98,7 @@ PROOF_RECEIVED_ADMIN_TEMPLATE = (
     "👤 Usuario: {user_mention} (ID: `{user_id}`)\n"
     "📦 Plan: {plan_label}\n"
     "🗓 Duración: {duration_label}\n"
-    f"💰 Monto: {CURRENCY_LABEL} {{amount}}\n"
+    f"💰 Monto: {{amount}}\n"
     "🔖 Solicitud ID: `{pending_id}`"
 )
 
@@ -106,7 +106,7 @@ PAYMENT_APPROVED_USER_TEMPLATE = (
     "✅ *¡Pago aprobado!*\n\n"
     "Tu suscripción *{plan_label}* ha sido activada correctamente.\n\n"
     "🗓 Vence el: {end_date}\n"
-    f"💰 Monto confirmado: {CURRENCY_LABEL} {{amount}}\n\n"
+    f"💰 Monto confirmado: {{amount}}\n\n"
     "¡Gracias por tu confianza!"
 )
 
@@ -175,7 +175,7 @@ ADMIN_STATS_TEMPLATE = (
     "✅ Suscripciones activas: {active_subs}\n"
     "💳 Pagos aprobados: {total_payments}\n"
     "⏳ Comprobantes pendientes de revisión: {pending_payments}\n"
-    f"💰 Ingresos totales: {CURRENCY_LABEL} " "{total_revenue}\n\n"
+    f"💰 Ingresos totales: " "{total_revenue}\n\n"
     "*Suscripciones activas por plan:*\n{by_plan}\n\n"
     "*Ingresos por plan:*\n{revenue_by_plan}"
 )
@@ -183,7 +183,7 @@ ADMIN_STATS_TEMPLATE = (
 HISTORY_EMPTY = "No tienes pagos aprobados todavía."
 HISTORY_HEADER = "🧾 *Historial de pagos*\n\n"
 HISTORY_ITEM_TEMPLATE = (
-    f"• {{date}} — {{plan_label}} ({{duration}} días) — {CURRENCY_LABEL} {{amount}}\n"
+    f"• {{date}} — {{plan_label}} ({{duration}} días) — {{amount}}\n"
 )
 
 

@@ -7,7 +7,7 @@ Construcción de todos los teclados inline usados por el bot.
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from config import PLANS, DURATION_LABELS, FIRST_MONTH_DISCOUNT_PRICE
+from config import money, PLANS, DURATION_LABELS, FIRST_MONTH_DISCOUNT_PRICE
 from texts import DURATION_BUTTON_TEMPLATE, DISCOUNT_DURATION_BUTTON_TEMPLATE
 
 
@@ -43,10 +43,10 @@ def durations_kb(plan_key: str, first_time: bool = False) -> InlineKeyboardMarku
         label = DURATION_LABELS[days]
         if days == 30 and first_time:
             text = DISCOUNT_DURATION_BUTTON_TEMPLATE.format(
-                label=label, price=FIRST_MONTH_DISCOUNT_PRICE, original_price=price
+                label=label, price=money(FIRST_MONTH_DISCOUNT_PRICE), original_price=money(price)
             )
         else:
-            text = DURATION_BUTTON_TEMPLATE.format(label=label, price=price)
+            text = DURATION_BUTTON_TEMPLATE.format(label=label, price=money(price))
         builder.button(text=text, callback_data=f"sub:{plan_key}:{days}")
     builder.button(text="⬅️ Volver a planes", callback_data="menu:plans")
     builder.adjust(1)

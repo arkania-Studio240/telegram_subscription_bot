@@ -64,14 +64,23 @@ PROOF_RESUBMIT_COOLDOWN_MINUTES: int = int(
 )
 
 # Símbolo/código de moneda usado para mostrar los precios (no es Telegram Stars)
-CURRENCY_LABEL: str = _get_env("CURRENCY_LABEL", required=False, default="S/")
+CURRENCY_LABEL: str = _get_env("CURRENCY_LABEL", required=False, default="ARS")
+
+
+def money(n) -> str:
+    """Formato argentino: 15000 -> "$15.000 ARS"."""
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return str(n)
+    return f"${n:,}".replace(",", ".") + (f" {CURRENCY_LABEL}" if CURRENCY_LABEL else "")
 
 # Precio promocional del PRIMER MES (duración de 30 días) para usuarios
 # que nunca hayan tenido un pago aprobado antes. Aplica sin importar el
 # plan elegido (Basic/Premium/VIP). Después de la primera compra, se
 # cobra el precio normal de cada plan.
 FIRST_MONTH_DISCOUNT_PRICE: int = int(
-    _get_env("FIRST_MONTH_DISCOUNT_PRICE", required=False, default="9")
+    _get_env("FIRST_MONTH_DISCOUNT_PRICE", required=False, default="1000")
 )
 
 # Texto libre con los datos de pago por transferencia (banco, cuenta,
@@ -106,27 +115,27 @@ PLANS = {
         "label": "🔹 Basic",
         "description": "Acceso a funciones esenciales.",
         "durations": {
-            30: 15,
-            90: 40,
-            365: 140,
+            30: 2000,
+            90: 5000,
+            365: 18000,
         },
     },
     "premium": {
         "label": "⭐ Premium",
         "description": "Acceso ampliado y soporte prioritario.",
         "durations": {
-            30: 30,
-            90: 80,
-            365: 280,
+            30: 3500,
+            90: 9000,
+            365: 32000,
         },
     },
     "vip": {
         "label": "👑 VIP",
         "description": "Acceso total, soporte VIP y beneficios exclusivos.",
         "durations": {
-            30: 60,
-            90: 160,
-            365: 550,
+            30: 5000,
+            90: 13000,
+            365: 45000,
         },
     },
 }
