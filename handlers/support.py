@@ -8,6 +8,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 
+from config import APP_API_URL
 from keyboards import back_to_menu_kb
 import texts
 
@@ -27,3 +28,26 @@ async def cb_support(callback: CallbackQuery):
         texts.SUPPORT_TEMPLATE, reply_markup=back_to_menu_kb(), parse_mode="Markdown"
     )
     await callback.answer()
+
+
+def _legal_url(path: str) -> str:
+    """Los documentos viven en el Worker de la app (mismo texto que ve la app)."""
+    return APP_API_URL.rstrip("/") + path if APP_API_URL else ""
+
+
+@router.message(Command("terms"))
+async def cmd_terms(message: Message):
+    url = _legal_url("/terms")
+    await message.answer(
+        texts.LEGAL_TERMS.format(url=url) if url else texts.LEGAL_UNAVAILABLE,
+        reply_markup=back_to_menu_kb(), parse_mode="Markdown",
+    )
+
+
+@router.message(Command("privacy"))
+async def cmd_privacy(message: Message):
+    url = _legal_url("/privacy")
+    await message.answer(
+        texts.LEGAL_PRIVACY.format(url=url) if url else texts.LEGAL_UNAVAILABLE,
+        reply_markup=back_to_menu_kb(), parse_mode="Markdown",
+    )
