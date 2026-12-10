@@ -15,7 +15,8 @@ rápidos del mismo admin), la operación se aborta sin duplicar nada.
 from datetime import datetime
 
 from aiogram import Router, F, Bot
-from aiogram.types import CallbackQuery
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
 
 from config import ADMIN_IDS, PLANS
 from database import db
@@ -127,3 +128,18 @@ async def _edit_admin_message(callback: CallbackQuery, suffix: str):
     except Exception:
         # Si falla la edición (p. ej. mensaje muy viejo), no es crítico.
         pass
+
+
+@router.message(Command("pendientes", "pending"))
+async def cmd_pending(message: Message, bot: Bot):
+    """Admin: vuelve a enviar todos los comprobantes pendientes con sus botones."""
+    if not _is_admin(message.from_user.id):
+        return await message.answer(texts.ADMIN_NOT_AUTHORIZED)
+    from handlers.subscribe import send_proof_to_admins
+    rows = await db.list_pending_payments()
+    if not rows:
+        return await message.answer(texts.ADMIN_NO_PENDING)
+    for r in rows:
+        mention = f"@{r['username']}" if r["username"] else (r["first_name"] or "Usuario")
+        await send_proof_to_admins(bot, [message.from_user.id], mention, r["user_id"], r["plan"],
+                                   r["duration_days"], r["amount"], r["id"], r["proof_file_id"], r["proof_type"])

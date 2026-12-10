@@ -34,7 +34,7 @@ from config import (
     FIRST_MONTH_DISCOUNT_PRICE,
 )
 from database import db
-from keyboards import plans_kb, cancel_proof_kb, admin_review_kb, back_to_menu_kb
+from keyboards import plans_kb, cancel_proof_kb, admin_review_kb, back_to_menu_kb, pending_options_kb
 from handlers.states import SubscribeStates
 import texts
 
@@ -67,7 +67,7 @@ async def cb_request_payment(callback: CallbackQuery, state: FSMContext):
         await callback.answer()
         await callback.message.edit_text(
             texts.PROOF_ALREADY_PENDING,
-            reply_markup=back_to_menu_kb(),
+            reply_markup=pending_options_kb(),
             parse_mode="Markdown",
         )
         return
@@ -129,11 +129,9 @@ async def msg_receive_proof(message: Message, state: FSMContext, bot: Bot):
         )
         return
 
-    # Doble verificación anti-duplicados justo antes de insertar.
-    existing = await db.get_pending_request(message.from_user.id)
-    if existing:
-        await message.answer(texts.PROOF_ALREADY_PENDING, parse_mode="Markdown")
-        return
+    # Si ya había uno pendiente, el nuevo lo reemplaza (el anterior queda
+    # retirado y sus botones de Aprobar dejan de funcionar).
+    await db.withdraw_pending(message.from_user.id)
 
     if message.photo:
         proof_file_id = message.photo[-1].file_id
@@ -167,37 +165,64 @@ async def msg_receive_proof(message: Message, state: FSMContext, bot: Bot):
     # Reenvío a todos los administradores configurados
     user = message.from_user
     user_mention = f"@{user.username}" if user.username else (user.first_name or "Usuario")
+    await send_proof_to_admins(bot, ADMIN_IDS, user_mention, user.id, plan_key, days, amount,
+                               pending_id, proof_file_id, proof_type)
+
+
+async def send_proof_to_admins(bot: Bot, admin_ids, user_mention: str, user_id: int, plan_key: str,
+                               days: int, amount, pending_id: int, proof_file_id: str, proof_type: str) -> int:
+    """Envía el comprobante con botones Aprobar/Rechazar. Devuelve a cuántos admins llegó."""
+    plan = PLANS.get(plan_key, {"label": plan_key})
     caption = texts.PROOF_RECEIVED_ADMIN_TEMPLATE.format(
         user_mention=user_mention,
-        user_id=user.id,
+        user_id=user_id,
         plan_label=plan["label"],
-        duration_label=duration_label,
+        duration_label=DURATION_LABELS.get(days, f"{days} días"),
         amount=amount,
         pending_id=pending_id,
     )
-
-    for admin_id in ADMIN_IDS:
+    sent = 0
+    for admin_id in admin_ids:
         try:
-            if proof_type == "photo":
-                await bot.send_photo(
-                    admin_id,
-                    proof_file_id,
-                    caption=caption,
-                    reply_markup=admin_review_kb(pending_id),
-                    parse_mode="Markdown",
-                )
-            else:
-                await bot.send_document(
-                    admin_id,
-                    proof_file_id,
-                    caption=caption,
-                    reply_markup=admin_review_kb(pending_id),
-                    parse_mode="Markdown",
-                )
+            send = bot.send_photo if proof_type == "photo" else bot.send_document
+            await send(admin_id, proof_file_id, caption=caption,
+                       reply_markup=admin_review_kb(pending_id), parse_mode="Markdown")
+            sent += 1
         except Exception:
             # Si un admin bloqueó al bot o no inició conversación con él,
             # no debe interrumpir el flujo del usuario.
             continue
+    return sent
+
+
+@router.callback_query(F.data == "pend:cancel")
+async def cb_pending_cancel(callback: CallbackQuery, state: FSMContext):
+    await state.clear()
+    row = await db.withdraw_pending(callback.from_user.id)
+    await callback.message.edit_text(
+        texts.PROOF_WITHDRAWN if row else texts.NO_PENDING_PROOF,
+        reply_markup=back_to_menu_kb(), parse_mode="Markdown",
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data == "pend:replace")
+async def cb_pending_replace(callback: CallbackQuery, state: FSMContext):
+    row = await db.withdraw_pending(callback.from_user.id)
+    if not row:
+        await callback.message.edit_text(texts.NO_PENDING_PROOF, reply_markup=back_to_menu_kb())
+        return await callback.answer()
+    # Conserva el mismo plan, duración y monto de la solicitud anterior
+    await state.set_state(SubscribeStates.waiting_proof)
+    await state.update_data(plan=row["plan"], days=row["duration_days"], amount=row["amount"])
+    plan = PLANS.get(row["plan"], {"label": row["plan"]})
+    await callback.message.edit_text(
+        texts.PROOF_REPLACE_PROMPT.format(
+            plan_label=plan["label"],
+            duration_label=DURATION_LABELS.get(row["duration_days"], f'{row["duration_days"]} días')),
+        reply_markup=cancel_proof_kb(), parse_mode="Markdown",
+    )
+    await callback.answer()
 
 
 @router.message(SubscribeStates.waiting_proof)
