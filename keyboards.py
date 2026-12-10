@@ -4,10 +4,10 @@ keyboards.py
 Construcción de todos los teclados inline usados por el bot.
 """
 
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CopyTextButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from config import money, PLANS, DURATION_LABELS, FIRST_MONTH_DISCOUNT_PRICE
+from config import DOWNLOADER_CODE, money, PLANS, DURATION_LABELS, FIRST_MONTH_DISCOUNT_PRICE
 from texts import DURATION_BUTTON_TEMPLATE, DISCOUNT_DURATION_BUTTON_TEMPLATE
 
 
@@ -17,6 +17,7 @@ def main_menu_kb() -> InlineKeyboardMarkup:
     builder.button(text="📄 Mi estado", callback_data="menu:status")
     builder.button(text="🧾 Historial de pagos", callback_data="menu:history")
     builder.button(text="🛑 Cancelar suscripción", callback_data="menu:cancel")
+    builder.button(text="📲 Descargar app", callback_data="menu:app")
     builder.button(text="🆘 Soporte", callback_data="menu:support")
     builder.adjust(1)
     return builder.as_markup()
@@ -96,6 +97,18 @@ def pending_options_kb() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text="🔁 Enviar otro comprobante", callback_data="pend:replace")
     builder.button(text="🗑 Cancelar solicitud", callback_data="pend:cancel")
+    builder.button(text="⬅️ Volver al menú", callback_data="menu:main")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def app_download_kb() -> InlineKeyboardMarkup:
+    """Botón que copia el código al portapapeles al tocarlo (sin mensaje extra)."""
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text=f"📋 Copiar código {DOWNLOADER_CODE}",
+        copy_text=CopyTextButton(text=DOWNLOADER_CODE),
+    )
     builder.button(text="⬅️ Volver al menú", callback_data="menu:main")
     builder.adjust(1)
     return builder.as_markup()

@@ -51,6 +51,9 @@ BRAND_NAME: str = _get_env("BRAND_NAME", required=False, default="Mi Bot de Susc
 APP_API_URL: str = _get_env("APP_API_URL", required=False, default="")
 APP_API_SECRET: str = _get_env("APP_API_SECRET", required=False, default="")
 
+# Código de Downloader (AFTVnews) para descargar el APK de la app.
+DOWNLOADER_CODE: str = _get_env("DOWNLOADER_CODE", required=False, default="3265108")
+
 # Cada cuántos minutos el scheduler revisa vencimientos de suscripciones
 CHECK_INTERVAL_MINUTES: int = int(_get_env("CHECK_INTERVAL_MINUTES", required=False, default="60"))
 

@@ -202,3 +202,12 @@ APP_LINK_OK_NO_SUB = (
 )
 APP_LINK_EXPIRED = "❌ Ese código no es válido o ya caducó. Genera uno nuevo en la app."
 APP_LINK_ERROR = "⚠️ No se pudo conectar con la app ahora mismo. Inténtalo de nuevo en un momento."
+
+
+APP_DOWNLOAD = (
+    "📲 *Descargar ZaplazTV*\n\n"
+    "1️⃣ Instala la app *Downloader* en tu TV/Fire Stick/Android.\n"
+    "2️⃣ Toca el botón de abajo para *copiar el código*.\n"
+    "3️⃣ Abre Downloader, pega el código en la barra y pulsa *Ir*.\n\n"
+    "Código: `{code}`"
+)
