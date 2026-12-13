@@ -154,7 +154,7 @@ async def cb_admin_discount_help(callback: CallbackQuery):
     if not _is_admin(callback.from_user.id):
         await callback.answer(texts.ADMIN_NOT_AUTHORIZED, show_alert=True)
         return
-    await callback.message.answer(texts.ADMIN_DISCOUNT_USAGE)
+    await callback.message.answer(texts.ADMIN_DISCOUNT_USAGE, parse_mode=None)
     await callback.answer()
 
 
@@ -166,24 +166,24 @@ async def cmd_discount(message: Message):
 
     args = (message.text or "").split()[1:]
     if len(args) < 2:
-        await message.answer(texts.ADMIN_DISCOUNT_USAGE)
+        await message.answer(texts.ADMIN_DISCOUNT_USAGE, parse_mode=None)
         return
     parsed = _parse_amount(args[1:])
     if not parsed:
-        await message.answer(texts.ADMIN_DISCOUNT_USAGE)
+        await message.answer(texts.ADMIN_DISCOUNT_USAGE, parse_mode=None)
         return
     days, shown = parsed
     if days > MAX_DISCOUNT_DAYS:
-        await message.answer(f"⚠️ El máximo por operación es {MAX_DISCOUNT_DAYS} días.")
+        await message.answer(f"⚠️ El máximo por operación es {MAX_DISCOUNT_DAYS} días.", parse_mode=None)
         return
 
     user = await db.find_user(args[0])
     if not user:
-        await message.answer(texts.ADMIN_DISCOUNT_USER_NOT_FOUND)
+        await message.answer(texts.ADMIN_DISCOUNT_USER_NOT_FOUND, parse_mode=None)
         return
     sub = await db.get_active_subscription(user["user_id"])
     if not sub:
-        await message.answer(texts.ADMIN_DISCOUNT_NO_SUB)
+        await message.answer(texts.ADMIN_DISCOUNT_NO_SUB, parse_mode=None)
         return
 
     new_end = sub["end_date"] - days * 86400
@@ -196,7 +196,7 @@ async def cmd_discount(message: Message):
         new_end=_fmt_date(new_end),
         warning=texts.ADMIN_DISCOUNT_WARN_EXPIRES if new_end <= time.time() else "",
     )
-    await message.answer(text, reply_markup=discount_confirm_kb(user["user_id"], days))
+    await message.answer(text, reply_markup=discount_confirm_kb(user["user_id"], days), parse_mode=None)
 
 
 @router.callback_query(F.data == "desc:no")
@@ -204,7 +204,7 @@ async def cb_discount_cancel(callback: CallbackQuery):
     if not _is_admin(callback.from_user.id):
         await callback.answer(texts.ADMIN_NOT_AUTHORIZED, show_alert=True)
         return
-    await callback.message.edit_text(texts.ADMIN_DISCOUNT_CANCELLED, reply_markup=None)
+    await callback.message.edit_text(texts.ADMIN_DISCOUNT_CANCELLED, reply_markup=None, parse_mode=None)
     await callback.answer()
 
 
@@ -223,7 +223,7 @@ async def cb_discount_confirm(callback: CallbackQuery, bot: Bot):
     result = await db.adjust_subscription_time(user_id, -days * 86400, callback.from_user.id)
     if result is None:
         # Cambió desde que se mostró la confirmación (venció/canceló) o ya se aplicó.
-        await callback.message.edit_text(texts.ADMIN_DISCOUNT_NO_SUB, reply_markup=None)
+        await callback.message.edit_text(texts.ADMIN_DISCOUNT_NO_SUB, reply_markup=None, parse_mode=None)
         await callback.answer()
         return
 
@@ -250,5 +250,6 @@ async def cb_discount_confirm(callback: CallbackQuery, bot: Bot):
             who=_who(user) if user else "Usuario", user_id=user_id, detail=detail
         ),
         reply_markup=None,
+        parse_mode=None,
     )
     await callback.answer("✅ Descuento aplicado.")
