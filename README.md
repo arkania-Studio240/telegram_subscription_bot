@@ -23,6 +23,7 @@ Telegram para bienes y servicios digitales).
 - Panel administrativo protegido por ID de Telegram, con estadísticas de
   usuarios, suscripciones activas e ingresos.
 - Comandos: `/start`, `/plans`, `/subscribe`, `/status`, `/support`, `/admin`.
+- Admin: `/descontar <ID|@usuario> <cantidad> <d|m|a>` descuenta días/meses/años a una suscripción activa (pide confirmación, avisa al usuario y actualiza la app).
 
 ## Estructura del proyecto
 

@@ -72,8 +72,17 @@ def confirm_cancel_kb() -> InlineKeyboardMarkup:
 def admin_panel_kb() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text="📊 Estadísticas", callback_data="admin:stats")
+    builder.button(text="➖ Descontar tiempo", callback_data="admin:discount")
     builder.button(text="⬅️ Salir", callback_data="admin:exit")
     builder.adjust(1)
+    return builder.as_markup()
+
+
+def discount_confirm_kb(user_id: int, days: int) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="✅ Confirmar", callback_data=f"desc:ok:{user_id}:{days}")
+    builder.button(text="❌ Cancelar", callback_data="desc:no")
+    builder.adjust(2)
     return builder.as_markup()
 
 

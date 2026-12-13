@@ -185,6 +185,40 @@ ADMIN_STATS_TEMPLATE = (
     "*Ingresos por plan:*\n{revenue_by_plan}"
 )
 
+ADMIN_DISCOUNT_USAGE = (
+    "➖ Descontar tiempo a un usuario\n\n"
+    "Uso:\n"
+    "/descontar <ID o @usuario> <cantidad> <unidad>\n\n"
+    "Unidades: d = días, m = meses (30 días), a = años (365 días)\n\n"
+    "Ejemplos:\n"
+    "/descontar 123456789 10 d\n"
+    "/descontar @juan 1 m\n"
+    "/descontar 123456789 2a\n"
+    "/descontar 123456789 2a -31d   (se pueden combinar; el - resta)"
+)
+ADMIN_DISCOUNT_USER_NOT_FOUND = "⚠️ No encontré ese usuario. Tiene que haber escrito al bot al menos una vez."
+ADMIN_DISCOUNT_NO_SUB = "⚠️ Ese usuario no tiene una suscripción activa."
+ADMIN_DISCOUNT_CONFIRM_TEMPLATE = (
+    "➖ Confirmar descuento\n\n"
+    "Usuario: {who} ({user_id})\n"
+    "Plan: {plan_label}\n"
+    "Descuento: {amount}\n"
+    "Vence ahora: {old_end}\n"
+    "Quedaría en: {new_end}{warning}"
+)
+ADMIN_DISCOUNT_WARN_EXPIRES = "\n\n⚠️ Con este descuento la suscripción quedaría VENCIDA y el usuario perdería el acceso a la app."
+ADMIN_DISCOUNT_DONE_TEMPLATE = "✅ Listo. {who} ({user_id}): {detail}"
+ADMIN_DISCOUNT_CANCELLED = "❌ Descuento cancelado."
+USER_DISCOUNT_NOTICE_TEMPLATE = (
+    "ℹ️ Un administrador ajustó tu suscripción *{plan_label}*.\n"
+    "Nuevo vencimiento: *{end_date}*\n\n"
+    "Si crees que es un error, escribe a soporte."
+)
+USER_DISCOUNT_EXPIRED_TEMPLATE = (
+    "ℹ️ Un administrador ajustó tu suscripción *{plan_label}* y quedó *vencida*.\n\n"
+    "Puedes renovarla desde el menú. Si crees que es un error, escribe a soporte."
+)
+
 HISTORY_EMPTY = "No tienes pagos aprobados todavía."
 HISTORY_HEADER = "🧾 *Historial de pagos*\n\n"
 HISTORY_ITEM_TEMPLATE = (

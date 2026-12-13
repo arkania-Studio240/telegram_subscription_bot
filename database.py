@@ -81,6 +81,17 @@ CREATE TABLE IF NOT EXISTS payments (
     FOREIGN KEY (pending_payment_id) REFERENCES pending_payments(id)
 );
 
+CREATE TABLE IF NOT EXISTS admin_adjustments (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL,
+    subscription_id INTEGER NOT NULL,
+    admin_id        INTEGER NOT NULL,
+    delta_seconds   INTEGER NOT NULL,   -- negativo = tiempo descontado
+    old_end         INTEGER NOT NULL,
+    new_end         INTEGER NOT NULL,
+    created_at      INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions(status);
 CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
@@ -144,6 +155,18 @@ class Database:
             cur = await db.execute("SELECT COUNT(*) AS c FROM users")
             row = await cur.fetchone()
             return row["c"]
+
+    async def find_user(self, ref: str) -> Optional[aiosqlite.Row]:
+        """Busca un usuario por ID numérico o por @username (sin distinguir mayúsculas)."""
+        ref = ref.strip()
+        async with self._conn() as db:
+            if ref.lstrip("-").isdigit():
+                cur = await db.execute("SELECT * FROM users WHERE user_id = ?", (int(ref),))
+            else:
+                cur = await db.execute(
+                    "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (ref.lstrip("@"),)
+                )
+            return await cur.fetchone()
 
     # ------------------------------------------------------------------
     # Suscripciones
@@ -219,6 +242,52 @@ class Database:
             )
             await db.commit()
             return True
+
+    async def adjust_subscription_time(
+        self, user_id: int, delta_seconds: int, admin_id: int
+    ) -> Optional[dict]:
+        """
+        Suma (delta > 0) o descuenta (delta < 0) tiempo a la suscripción
+        activa del usuario. Si el nuevo vencimiento ya pasó, la
+        suscripción queda como 'expired'. Devuelve None si el usuario no
+        tiene una suscripción activa; si no, un dict con old_end, new_end,
+        plan y expired (bool).
+        """
+        now = int(time.time())
+        async with self._conn() as db:
+            cur = await db.execute(
+                """
+                SELECT * FROM subscriptions
+                WHERE user_id = ? AND status = 'active'
+                ORDER BY end_date DESC LIMIT 1
+                """,
+                (user_id,),
+            )
+            sub = await cur.fetchone()
+            if not sub:
+                return None
+
+            old_end = sub["end_date"]
+            new_end = old_end + delta_seconds
+            expired = new_end <= now
+            await db.execute(
+                """
+                UPDATE subscriptions
+                SET end_date = ?, status = ?, notified_soon = 0
+                WHERE id = ?
+                """,
+                (new_end, "expired" if expired else "active", sub["id"]),
+            )
+            await db.execute(
+                """
+                INSERT INTO admin_adjustments
+                    (user_id, subscription_id, admin_id, delta_seconds, old_end, new_end, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (user_id, sub["id"], admin_id, delta_seconds, old_end, new_end, now),
+            )
+            await db.commit()
+            return {"old_end": old_end, "new_end": new_end, "plan": sub["plan"], "expired": expired}
 
     async def get_subscriptions_expiring_soon(self, threshold_ts: int):
         """Activas, no canceladas, que vencen antes de threshold_ts y no notificadas aún."""
