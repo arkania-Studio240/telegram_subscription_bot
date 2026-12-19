@@ -7,7 +7,7 @@ los routers de la aplicación en el Dispatcher principal.
 
 from aiogram import Dispatcher
 
-from . import start, plans, subscribe, review, status, support, admin
+from . import start, plans, subscribe, review, status, support, admin, family
 
 
 def register_all_routers(dp: Dispatcher) -> None:
@@ -17,6 +17,7 @@ def register_all_routers(dp: Dispatcher) -> None:
     # admin primero: sus comandos deben funcionar aunque el admin esté a medias
     # de un flujo de suscripción (estado FSM 'esperando comprobante').
     dp.include_router(admin.router)
+    dp.include_router(family.router)
     dp.include_router(start.router)
     dp.include_router(plans.router)
     dp.include_router(subscribe.router)

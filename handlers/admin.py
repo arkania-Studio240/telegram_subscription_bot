@@ -58,6 +58,7 @@ async def cb_admin_stats(callback: CallbackQuery):
     active_subs = await db.count_active_subscriptions()
     total_payments = await db.count_payments()
     pending_payments = await db.count_pending_payments()
+    family_active = await db.count_family_active()
     total_revenue = await db.total_revenue()
 
     by_plan_rows = await db.count_subscriptions_by_plan()
@@ -84,6 +85,7 @@ async def cb_admin_stats(callback: CallbackQuery):
         active_subs=active_subs,
         total_payments=total_payments,
         pending_payments=pending_payments,
+        family_active=family_active,
         total_revenue=money(total_revenue),
         by_plan=by_plan,
         revenue_by_plan=revenue_by_plan,
