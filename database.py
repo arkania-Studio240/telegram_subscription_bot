@@ -92,6 +92,17 @@ CREATE TABLE IF NOT EXISTS admin_adjustments (
     created_at      INTEGER NOT NULL
 );
 
+-- Cuentas familiares: las crea un admin para su gente. Cada una tiene un user_id
+-- NEGATIVO inventado (los de Telegram son siempre positivos), su propia suscripción
+-- y sus propios dispositivos en la app, totalmente separada de las demás.
+CREATE TABLE IF NOT EXISTS family_accounts (
+    user_id     INTEGER PRIMARY KEY,   -- negativo
+    name        TEXT NOT NULL,
+    owner_id    INTEGER NOT NULL,      -- admin que la creó (recibe los avisos de vencimiento)
+    deleted     INTEGER NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions(status);
 CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
@@ -152,7 +163,7 @@ class Database:
 
     async def count_users(self) -> int:
         async with self._conn() as db:
-            cur = await db.execute("SELECT COUNT(*) AS c FROM users")
+            cur = await db.execute("SELECT COUNT(*) AS c FROM users WHERE user_id > 0")
             row = await cur.fetchone()
             return row["c"]
 
@@ -333,7 +344,7 @@ class Database:
     async def count_active_subscriptions(self) -> int:
         async with self._conn() as db:
             cur = await db.execute(
-                "SELECT COUNT(*) AS c FROM subscriptions WHERE status = 'active'"
+                "SELECT COUNT(*) AS c FROM subscriptions WHERE status = 'active' AND user_id > 0"
             )
             row = await cur.fetchone()
             return row["c"]
@@ -344,11 +355,77 @@ class Database:
                 """
                 SELECT plan, COUNT(*) AS c
                 FROM subscriptions
-                WHERE status = 'active'
+                WHERE status = 'active' AND user_id > 0
                 GROUP BY plan
                 """
             )
             return await cur.fetchall()
+
+    # ------------------------------------------------------------------
+    # Cuentas familiares (creadas por un admin)
+    # ------------------------------------------------------------------
+    async def create_family_account(self, name: str, owner_id: int) -> int:
+        """Crea la cuenta y devuelve su user_id (negativo, nunca se reutiliza)."""
+        now = int(time.time())
+        async with self._conn() as db:
+            cur = await db.execute("SELECT COALESCE(MIN(user_id), 0) - 1 AS n FROM family_accounts")
+            uid = (await cur.fetchone())["n"]
+            await db.execute(
+                "INSERT INTO family_accounts (user_id, name, owner_id, created_at) VALUES (?, ?, ?, ?)",
+                (uid, name, owner_id, now),
+            )
+            await db.execute(
+                "INSERT INTO users (user_id, username, first_name, created_at) VALUES (?, NULL, ?, ?)",
+                (uid, name, now),
+            )
+            await db.commit()
+            return uid
+
+    async def get_family_account(self, user_id: int) -> Optional[aiosqlite.Row]:
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT * FROM family_accounts WHERE user_id = ? AND deleted = 0", (user_id,)
+            )
+            return await cur.fetchone()
+
+    async def list_family_accounts(self):
+        """Cuentas familiares vivas con su última suscripción (activa o no)."""
+        async with self._conn() as db:
+            cur = await db.execute(
+                """
+                SELECT f.user_id, f.name, f.owner_id, f.created_at,
+                       (SELECT plan FROM subscriptions s WHERE s.user_id = f.user_id
+                        ORDER BY s.end_date DESC LIMIT 1) AS plan,
+                       (SELECT end_date FROM subscriptions s WHERE s.user_id = f.user_id
+                        ORDER BY s.end_date DESC LIMIT 1) AS end_date,
+                       (SELECT status FROM subscriptions s WHERE s.user_id = f.user_id
+                        ORDER BY s.end_date DESC LIMIT 1) AS status
+                FROM family_accounts f WHERE f.deleted = 0 ORDER BY f.created_at
+                """
+            )
+            return await cur.fetchall()
+
+    async def last_subscription(self, user_id: int) -> Optional[aiosqlite.Row]:
+        async with self._conn() as db:
+            cur = await db.execute(
+                "SELECT * FROM subscriptions WHERE user_id = ? ORDER BY end_date DESC LIMIT 1",
+                (user_id,),
+            )
+            return await cur.fetchone()
+
+    async def delete_family_account(self, user_id: int):
+        async with self._conn() as db:
+            await db.execute("UPDATE family_accounts SET deleted = 1 WHERE user_id = ?", (user_id,))
+            await db.commit()
+
+    async def count_family_active(self) -> int:
+        async with self._conn() as db:
+            cur = await db.execute(
+                """SELECT COUNT(*) AS c FROM subscriptions s
+                   JOIN family_accounts f ON f.user_id = s.user_id AND f.deleted = 0
+                   WHERE s.status = 'active'"""
+            )
+            return (await cur.fetchone())["c"]
 
     # ------------------------------------------------------------------
     # Comprobantes de pago pendientes (transferencia manual)

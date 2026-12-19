@@ -32,6 +32,23 @@ def _fmt_date(ts: int) -> str:
     return datetime.fromtimestamp(ts).strftime("%d/%m/%Y %H:%M")
 
 
+def _md_escape(t: str) -> str:
+    for ch in "_*`[":
+        t = t.replace(ch, "\\" + ch)
+    return t
+
+
+async def _target(user_id: int):
+    """(chat_id, prefijo). Las cuentas familiares (id negativo) no tienen Telegram:
+    el aviso va al admin que la creó, indicando de quién es."""
+    if user_id > 0:
+        return user_id, ""
+    fam = await db.get_family_account(user_id)
+    if not fam:
+        return None, ""
+    return fam["owner_id"], texts.FAMILY_NOTICE_PREFIX.format(name=_md_escape(fam["name"]))
+
+
 async def _notify_expiring_soon(bot: Bot):
     now = datetime.now().timestamp()
     threshold = now + EXPIRY_WARNING_DAYS * 86400
@@ -45,8 +62,10 @@ async def _notify_expiring_soon(bot: Bot):
             days_left=days_left,
             end_date=_fmt_date(sub["end_date"]),
         )
+        chat, prefix = await _target(sub["user_id"])
         try:
-            await bot.send_message(sub["user_id"], text, parse_mode="Markdown")
+            if chat is not None:
+                await bot.send_message(chat, prefix + text, parse_mode="Markdown")
         except Exception as exc:  # El usuario pudo haber bloqueado el bot, etc.
             logger.warning("No se pudo notificar vencimiento próximo a %s: %s", sub["user_id"], exc)
         await db.mark_notified_soon(sub["id"])
@@ -61,8 +80,10 @@ async def _expire_overdue_subscriptions(bot: Bot):
         text = texts.EXPIRED_TEMPLATE.format(
             plan_label=plan["label"], end_date=_fmt_date(sub["end_date"])
         )
+        chat, prefix = await _target(sub["user_id"])
         try:
-            await bot.send_message(sub["user_id"], text, parse_mode="Markdown")
+            if chat is not None:
+                await bot.send_message(chat, prefix + text, parse_mode="Markdown")
         except Exception as exc:
             logger.warning("No se pudo notificar vencimiento a %s: %s", sub["user_id"], exc)
 

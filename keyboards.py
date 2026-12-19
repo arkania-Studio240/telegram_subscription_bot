@@ -73,6 +73,7 @@ def admin_panel_kb() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text="📊 Estadísticas", callback_data="admin:stats")
     builder.button(text="➖ Descontar tiempo", callback_data="admin:discount")
+    builder.button(text="👨‍👩‍👧 Cuentas familiares", callback_data="admin:family")
     builder.button(text="⬅️ Salir", callback_data="admin:exit")
     builder.adjust(1)
     return builder.as_markup()
@@ -120,4 +121,12 @@ def app_download_kb() -> InlineKeyboardMarkup:
     )
     builder.button(text="⬅️ Volver al menú", callback_data="menu:main")
     builder.adjust(1)
+    return builder.as_markup()
+
+
+def family_delete_kb(user_id: int) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text="🗑 Sí, borrar", callback_data=f"fam:del:{user_id}")
+    builder.button(text="❌ Cancelar", callback_data="fam:no")
+    builder.adjust(2)
     return builder.as_markup()

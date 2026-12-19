@@ -25,6 +25,27 @@ Telegram para bienes y servicios digitales).
 - Comandos: `/start`, `/plans`, `/subscribe`, `/status`, `/support`, `/admin`.
 - Admin: `/descontar <ID|@usuario> <cantidad> <d|m|a>` descuenta días/meses/años a una suscripción activa (pide confirmación, avisa al usuario y actualiza la app).
 
+## Cuentas familiares (solo admins)
+
+El creador puede crear cuentas **distintas** para su familia. Cada una tiene su
+propio plan, sus propios dispositivos y su propio vencimiento en la app, y el
+familiar **no necesita Telegram**.
+
+```
+/familiar vip 1a Mamá            crea la cuenta (plan, duración, nombre)
+/vincular -1 AB12CD              vincula el dispositivo (código de 6 caracteres de la app)
+/familia                         lista las cuentas y sus vencimientos
+/renovar_familiar -1 1 m         suma tiempo
+/borrar_familiar -1              elimina la cuenta (pide confirmación)
+```
+
+Cada cuenta usa un ID **negativo** inventado (los de Telegram son siempre positivos).
+Los avisos de vencimiento de una cuenta familiar te llegan a ti, indicando de quién es.
+No cuentan en las estadísticas de usuarios ni de ingresos (hay una línea aparte).
+También funciona `/descontar <ID>` con esos IDs. Usa el mismo Worker (`/bot/link`,
+`/bot/sub`): no hay que cambiar nada en Cloudflare, salvo que el Worker rechace
+`uid` negativos (en ese caso, avísame).
+
 ## Estructura del proyecto
 
 ```
@@ -44,6 +65,7 @@ telegram_subscription_bot/
 │   ├── review.py          # Aprobación/rechazo de comprobantes (admin)
 │   ├── status.py          # /status, historial, cancelación
 │   ├── support.py         # /support
+│   ├── family.py          # cuentas familiares (admin)
 │   └── admin.py           # /admin (panel protegido)
 ├── requirements.txt
 ├── .env.example

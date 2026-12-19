@@ -178,6 +178,7 @@ ADMIN_STATS_TEMPLATE = (
     "📊 *Estadísticas generales*\n\n"
     "👥 Usuarios registrados: {total_users}\n"
     "✅ Suscripciones activas: {active_subs}\n"
+    "👨‍👩‍👧 Cuentas familiares activas: {family_active}\n"
     "💳 Pagos aprobados: {total_payments}\n"
     "⏳ Comprobantes pendientes de revisión: {pending_payments}\n"
     f"💰 Ingresos totales: " "{total_revenue}\n\n"
@@ -245,3 +246,50 @@ APP_DOWNLOAD = (
     "3️⃣ Abre Downloader, pega el código en la barra y pulsa *Ir*.\n\n"
     "Código: `{code}`"
 )
+
+
+# ---------------------------------------------------------------------------
+# Cuentas familiares (solo admins)
+# ---------------------------------------------------------------------------
+FAMILY_USAGE = (
+    "👨‍👩‍👧 Cuentas familiares\n\n"
+    "Cada familiar tiene SU PROPIA cuenta en la app: su plan, sus dispositivos y su vencimiento, "
+    "separados de los tuyos. No necesitan Telegram.\n\n"
+    "Crear:\n"
+    "/familiar <plan> <duración> <nombre>\n"
+    "  Planes: basic, premium, vip · Unidades: d días, m meses, a años\n"
+    "  Ej: /familiar vip 1a Mamá\n"
+    "  Ej: /familiar premium 3 m Hermano Juan\n\n"
+    "Vincular su dispositivo (el familiar abre la app y te dice el código de 6 caracteres):\n"
+    "/vincular <ID> <CÓDIGO>\n\n"
+    "Ver todas: /familia\n"
+    "Renovar: /renovar_familiar <ID> <cantidad> <unidad>\n"
+    "Borrar: /borrar_familiar <ID>"
+)
+FAMILY_BAD_PLAN = "⚠️ Plan inválido. Usa: {plans}."
+FAMILY_BAD_DURATION = "⚠️ Duración inválida. Ejemplos: 30d, 1m, 1a, 2 m."
+FAMILY_BAD_NAME = "⚠️ Falta el nombre del familiar (máx. 30 caracteres)."
+FAMILY_NOT_FOUND = "⚠️ No encontré esa cuenta familiar. Mira los ID con /familia."
+FAMILY_CREATED = (
+    "✅ Cuenta familiar creada\n\n"
+    "Nombre: {name}\n"
+    "ID: {uid}\n"
+    "Plan: {plan_label}\n"
+    "Vence: {end}\n\n"
+    "Siguiente paso: que abra la app en su dispositivo y te pase el código de 6 caracteres de la pantalla de inicio. "
+    "Luego envíame:\n/vincular {uid} CÓDIGO"
+)
+FAMILY_LIST_EMPTY = "Todavía no creaste cuentas familiares. Mira /admin → Familia."
+FAMILY_LIST_HEADER = "👨‍👩‍👧 Cuentas familiares\n\n"
+FAMILY_LIST_ITEM = "• {name} (ID {uid}) — {plan_label} — {estado}\n"
+FAMILY_LINK_USAGE = "Uso: /vincular <ID> <CÓDIGO>\nEl código son 6 letras/números y aparece en la app del familiar."
+FAMILY_LINK_NO_SUB = "⚠️ Esa cuenta no tiene suscripción activa. Renuévala con /renovar_familiar."
+FAMILY_LINK_OK = "✅ Listo: el dispositivo quedó vinculado a la cuenta de {name}. La app entra sola en unos segundos."
+FAMILY_LINK_EXPIRED = "⌛ Ese código caducó (duran 10 minutos). Que lo genere de nuevo en la app y envíalo otra vez."
+FAMILY_LINK_ERROR = "⚠️ No pude vincularlo. Revisa el código, o que APP_API_URL/APP_API_SECRET estén bien configurados."
+FAMILY_RENEW_USAGE = "Uso: /renovar_familiar <ID> <cantidad> <unidad>\nEj: /renovar_familiar -3 1 m"
+FAMILY_RENEWED = "✅ {name} (ID {uid}): {plan_label} renovado {shown}. Nuevo vencimiento: {end}"
+FAMILY_DELETE_CONFIRM = "🗑 ¿Borrar la cuenta de {name} (ID {uid})?\nPerderá el acceso a la app de inmediato."
+FAMILY_DELETED = "🗑 Cuenta de {name} borrada. La app ya no la deja entrar."
+FAMILY_DELETE_CANCELLED = "❌ No se borró nada."
+FAMILY_NOTICE_PREFIX = "👨‍👩‍👧 Cuenta familiar *{name}*\n\n"
